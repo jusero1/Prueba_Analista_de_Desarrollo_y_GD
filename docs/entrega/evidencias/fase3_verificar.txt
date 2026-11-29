@@ -1,0 +1,25 @@
+### python tareas.py verificar-reporte  (sobre el PDF del filtro por defecto, 2026-11-29 17:33)
+
+$ C:\Python314\python.exe scripts/verificar_reporte.py entregables/reporte_costos_maritimos.txt --estados EN TRANSITO,ADUANA
+Filtro: ['ADUANA', 'EN TRANSITO'] | hotfix: False
+  [OK] Aparece el puerto HOUSTON
+  [OK] HOUSTON: TOTAL_COSTO = 3,400.00
+  [OK] HOUSTON: promedio peso_kg = 12,000.75
+  [OK] Aparece el puerto MANZANILLO
+  [OK] MANZANILLO: TOTAL_COSTO = 1,890.00
+  [OK] MANZANILLO: promedio peso_kg = 19,500.00
+  [OK] Aparece el puerto SHANGHAI
+  [OK] SHANGHAI: TOTAL_COSTO = 2,100.00
+  [OK] SHANGHAI: promedio peso_kg = 18,200.00
+  [OK] No se imprime 'null' (típico de un total en encabezado sin evaluationTime=Group)
+  [OK] Bloque HOUSTON sin cifras ajenas
+  [OK] Bloque HOUSTON sin cifras ajenas
+  [OK] Bloque MANZANILLO sin cifras ajenas
+  [OK] Bloque MANZANILLO sin cifras ajenas
+  [OK] Bloque SHANGHAI sin cifras ajenas
+  [OK] Bloque SHANGHAI sin cifras ajenas
+  [OK] ROTTERDAM NO aparece (ninguna operación suya cumple el filtro)
+  [OK] El estado ENTREGADO NO aparece en el reporte
+  [OK] El estado RETRASADO NO aparece en el reporte
+
+Resultado: CORRECTO
