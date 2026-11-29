@@ -29,3 +29,11 @@ tests/test_reglas.py::test_regla_inactiva_no_cambia_datos PASSED         [ 95%]
 tests/test_reglas.py::test_no_muta_la_entrada PASSED                     [100%]
 
 ============================= 20 passed in 2.21s ==============================
+
+### Rama main (736fbe5, 2026-11-29 18:28)
+20 passed in 2.17s
+All checks passed!
+
+### Rama develop (36e3a26, 2026-11-29 18:28)
+20 passed in 1.65s
+All checks passed!

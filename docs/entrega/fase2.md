@@ -10,7 +10,7 @@
 | Transformación básica | trim, MAYÚSCULAS en las columnas de texto (los IDs no se tocan), tipos (`datetime64`, `float`, `Decimal`), validación de obligatorios, rangos, estados, ISO 6346, email y duplicados | 5 válidos, 1 en cuarentena |
 | "Calificaciones entre 0 y 100" | **Supuesto declarado:** el CSV no tiene esa columna, así que se aplica la misma validación de rangos, **configurable**, a `peso_kg` y `costo_usd` ([ADR-006](../adr/006-supuesto-rangos-configurables.md)) | `config/pipeline.yaml → validacion.rangos` |
 | Conexión a AWS y carga a S3 en formato optimizado | Parquet + Snappy, particionado Hive `anio_arribo=/mes_arribo=`, `costo_usd` como `decimal(12,2)`, idempotente, sin credenciales en el código | `evidencias/fase2_etl_local.txt` (moto) y `evidencias/fase2_s3.txt` (**AWS real**, sección 6) |
-| Optimización SQL del historial | Medición con `EXPLAIN (ANALYZE, BUFFERS)` sobre **1 M de filas reales** en PostgreSQL 16, antes y después de cada técnica | `sql/04_optimizacion.sql`, `evidencias/fase2_explain.txt` |
+| Optimización SQL del historial | Medición con `EXPLAIN (ANALYZE, BUFFERS)` sobre **1 M de filas sintéticas** (`generate_series`), medidas de verdad en PostgreSQL 16, antes y después de cada técnica | `sql/04_optimizacion.sql`, `evidencias/fase2_explain.txt` |
 
 Para reproducirlo en menos de 5 minutos:
 
@@ -34,7 +34,7 @@ python tareas.py db-sql --archivo 04_optimizacion.sql   # benchmark de optimizac
 ## 2. Flujo del pipeline
 
 ```mermaid
-flowchart LR
+flowchart TB
     A["CSV crudo<br/>data/raw/operaciones_logisticas.csv"] --> B["extract.leer_csv<br/>dtype=str, NULL → nulo"]
     C["config/pipeline.yaml<br/>reglas, rangos, flags, destino"] -.-> D
     C -.-> E
@@ -209,7 +209,7 @@ cmd /c "python tareas.py aws-verificar >> docs\entrega\evidencias\fase2_s3.txt 2
 
 Criterios de aceptación de la evidencia: conteos 6/5/1; `aws-verificar` lista **exactamente 2 objetos** después de dos ejecuciones (`curated/.../anio_arribo=2026/mes_arribo=8/part-0000.parquet` con 5 filas y `quarantine/.../lote=.../part-0000.parquet` con 1); capturas de la consola S3 (*Properties*: cifrado y versionado; *Permissions*: bloqueo público). Con el versionado activo, la segunda ejecución crea una versión no actual del mismo objeto (recuperable), no un duplicado visible.
 
-Pendiente opcional: capturas de la consola S3 (*Properties* y *Permissions*) para el PDF; los mismos controles ya están verificados por CLI arriba.
+Los controles del bucket se verificaron por CLI (`s3api get-*`, tabla de arriba), que es evidencia reproducible; no se incluyen capturas de consola para no exponer el ID de la cuenta.
 
 Limpieza tras la evaluación: vaciar el bucket (incluidas versiones), borrarlo, desactivar y eliminar las access keys de `admin-prueba` y `etl-logistica`.
 
@@ -286,7 +286,7 @@ Tamaño de los índices sobre la misma tabla:
 
 ### 8.3 Técnicas y justificación
 
-1. **Índice compuesto `(id_operacion, fecha_evento DESC)`.** La columna de igualdad va primero y la de orden después, así que resuelve `WHERE` + `ORDER BY` + `LIMIT` sin recorrer la tabla. Con muchas filas por operación produce un *Index Scan* ya ordenado, sin `Sort`. Variante: `INCLUDE (id_estado, usuario)` para *index-only scan*. Costo: cada índice encarece los `INSERT`, por eso solo se crean los que sirven a consultas medidas.
+1. **Índice compuesto `(id_operacion, fecha_evento DESC)`.** La columna de igualdad va primero y la de orden después, así que resuelve `WHERE` + `ORDER BY` + `LIMIT` sin recorrer la tabla. En la medición real el planificador eligió *Bitmap Index Scan* + `Sort` (unas 10 filas por operación: ordenar 10 filas en memoria es más barato que un *Index Scan* ordenado); con cientos de filas por operación pasaría a *Index Scan* ya ordenado, sin `Sort`. En el plan, "Rows Removed by Filter" es un promedio **por worker** (×3 en el *Parallel Seq Scan*). Variante: `INCLUDE (id_estado, usuario)` para *index-only scan*. Costo: cada índice encarece los `INSERT`, por eso solo se crean los que sirven a consultas medidas.
 2. **BRIN en `fecha_evento`.** El historial es append-only, así que el orden físico coincide con el temporal y BRIN guarda solo el mínimo y el máximo por bloque de páginas: 32 kB frente a 21 MB. Limitación: si llegan cargas históricas desordenadas o hay UPDATE masivos, la correlación cae y BRIN deja de servir (se vigila con `pg_stats.correlation`; en ese caso, B-tree).
 3. **Consultas sargables.** Una función sobre la columna (`date_trunc`, `EXTRACT`, `CAST`, `lower()`) impide usar el índice: Q2a no mejora nada con índices. La regla es dejar la columna sola y transformar la constante (`fecha >= :inicio AND fecha < :fin`). Con `timestamptz`, además, `date_trunc` depende de la zona horaria y ni siquiera admite un índice de expresión.
 4. **Paginación keyset en lugar de OFFSET.** `OFFSET n` lee y descarta n filas, así que cada página es más lenta que la anterior. Keyset continúa desde el último valor visto (`WHERE (fecha_evento, id_historial) < (:f, :id)` con un índice que lo cubra) y tarda lo mismo en la página 1 y en la 18 001. Contra: no permite "saltar a la página N", algo que en un historial casi nunca se necesita.

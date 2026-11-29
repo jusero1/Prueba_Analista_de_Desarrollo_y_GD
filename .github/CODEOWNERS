@@ -1,2 +1,6 @@
-# Reemplazar TU_USUARIO_GITHUB por tu usuario real
-* @TU_USUARIO_GITHUB
+# Dueño único del repositorio de la prueba. En un equipo real, por ruta:
+#   /src/ /config/   equipo de datos
+#   /sql/            equipo de datos + DBA
+#   /reports/        equipo de reportes (Jaspersoft)
+#   /.github/        líder técnico
+* @jusero1

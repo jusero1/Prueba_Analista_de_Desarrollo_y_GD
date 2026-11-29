@@ -92,7 +92,7 @@ erDiagram
     }
 ```
 
-**Cardinalidades.** Cada catálogo se relaciona 1 a 0..N con `operacion` (un transportista puede existir sin operaciones; una operación tiene exactamente un transportista, un origen, un destino, etc.). `operacion` se relaciona 1 a 1..N con `historial_estado`: toda operación nace con al menos su evento inicial. `puerto` tiene **dos** relaciones con `operacion` (origen y destino). `contenedor` es 1 a N porque el mismo contenedor físico se reutiliza en viajes distintos.
+**Cardinalidades.** Cada catálogo se relaciona 1 a 0..N con `operacion` (un transportista puede existir sin operaciones; una operación tiene exactamente un transportista, un origen, un destino, etc.). `operacion` se relaciona 1 a 1..N con `historial_estado`: toda operación nace con al menos su evento inicial. Ese "al menos uno" lo garantizan la carga (`02_datos.sql`) y la transacción de cambio de estado, no una restricción de la BD: una FK no puede exigir que existan filas hijas. Si hiciera falta forzarlo en la BD, se usaría un *constraint trigger* `DEFERRABLE INITIALLY DEFERRED` que valide al `COMMIT`. `puerto` tiene **dos** relaciones con `operacion` (origen y destino). `contenedor` es 1 a N porque el mismo contenedor físico se reutiliza en viajes distintos.
 
 **Lo que necesita la Fase 3:** el reporte sale de un `JOIN` de `operacion` con `puerto` (nombre del origen) y `estado_operacion` (código en MAYÚSCULAS), más `costo_usd` y `peso_kg`. La vista `sql/05_vista_reporte.sql` se apoyará en esto sin cambiar el modelo.
 
@@ -104,7 +104,7 @@ erDiagram
 
 **2NF (sin dependencias parciales).** Con una PK simple no puede haber dependencias parciales en `operacion`. El riesgo aparece al guardar la **trazabilidad**: si la tabla tuviera una fila por `(id_operacion, estado)`, `peso_kg`, `costo_usd` o `contenedor_num` dependerían solo de `id_operacion` (una parte de la llave) y se repetirían en cada cambio de estado. Por eso el historial va en su propia tabla y solo guarda lo que depende del evento (`id_estado`, `fecha_evento`, `usuario`, `observacion`).
 
-**3NF (sin dependencias transitivas).** En el CSV hay atributos que dependen de otro atributo no clave y no de la operación:
+**3NF (sin dependencias transitivas).** En el CSV hay atributos que dependen de otro atributo no clave y no de la operación. En sentido estricto, la dependencia transitiva que viola 3NF es la primera fila (transportista → nombre, contacto). Las demás filas son decisiones de **diseño de dominio** que van más allá de 3NF: catálogos para evitar variantes de texto y para poder agregar atributos (país, UN/LOCODE, `es_final`) sin tocar `operacion`:
 
 | Dependencia transitiva en el CSV | Filas que lo muestran | Anomalía que provoca | Solución |
 |---|---|---|---|
@@ -208,7 +208,7 @@ Un trigger `AFTER UPDATE OF id_estado_actual` inserta el evento automáticamente
 | AWS Lambda + disparador de S3 / EventBridge | Nube, por eventos | Muy bajo; capa gratuita | Alta | Baja (15 min y 10 GB de memoria como máximo) | Archivos pequeños y frecuentes; buena forma de "disparar" el mismo código Python |
 | dbt (sobre PostgreSQL / Redshift / Athena) | SQL versionado | dbt Core sin licencia | Alta (tests, linaje, docs) | La del motor | Complemento para la "T" dentro del *warehouse*; no extrae ni carga |
 | Qlik Talend Cloud | Low-code comercial | Licencia por suscripción | Media | Alta | Si la organización exige herramienta visual con soporte del fabricante |
-| Apache Hop / Talaxie (fork comunitario de TOS) | Low-code libre | Sin licencia | Baja-media | Media | Puente temporal para equipos sin perfil de programación; comunidad pequeña |
+| Talaxie (fork comunitario de TOS) / Apache Hop (derivado de Kettle/Pentaho PDI, no de Talend) | Low-code libre | Sin licencia | Baja-media | Media | Puente temporal para equipos sin perfil de programación; comunidad pequeña |
 
 **Recomendación:** **Python + orquestador**, con el mismo código de `src/etl` de la Fase 2, que ya tiene configuración en YAML, cuarentena, idempotencia y 20 tests. Para pocos archivos al día basta un disparador (EventBridge/cron); Prefect o Airflow se justifican cuando haya dependencias entre varios flujos. Si el volumen crece, el mismo diseño pasa a Glue sin cambiar el modelo de datos ([ADR-011](../adr/011-migracion-talend-a-python.md)).
 
