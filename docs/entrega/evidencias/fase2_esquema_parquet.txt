@@ -1,0 +1,70 @@
+=== hotfix=False s3://demo/curated/operaciones/anio_arribo=2026/mes_arribo=8/part-0000.parquet  filas=5 compresion=SNAPPY
+id_operacion estado_actual puerto_destino costo_usd puerto_destino_original costo_usd_original regla_aplicada
+ OP-2026-001     ENTREGADO   BUENAVENTURA   1500.00            BUENAVENTURA            1500.00            NaN
+ OP-2026-002   EN TRANSITO   BUENAVENTURA   2100.00            BUENAVENTURA            2100.00            NaN
+ OP-2026-003        ADUANA      CARTAGENA   3400.00               CARTAGENA            3400.00            NaN
+ OP-2026-004     RETRASADO   BUENAVENTURA   1650.00            BUENAVENTURA            1650.00            NaN
+ OP-2026-005   EN TRANSITO      CARTAGENA   1890.00               CARTAGENA            1890.00            NaN
+
+=== hotfix=False s3://demo/quarantine/operaciones/lote=6ae241aa32e9/part-0000.parquet  filas=1 compresion=SNAPPY
+id_operacion: large_string
+contenedor_num: large_string
+tipo_carga: large_string
+peso_kg: large_string
+puerto_origen: large_string
+puerto_destino: large_string
+id_transportista: large_string
+nombre_transportista: large_string
+contacto_transportista: large_string
+fecha_arribo: large_string
+estado_actual: large_string
+coordinador_asignado: large_string
+bodega_destino: large_string
+costo_usd: large_string
+motivo_rechazo: large_string
+id_operacion estado_actual puerto_destino costo_usd                                                                                     motivo_rechazo
+ OP-2026-006   Desconocido   Buenaventura      0.00 peso_kg fuera de rango (-500.0; permitido > 0 y <= 32500); estado_actual no válido ('DESCONOCIDO')
+
+=== hotfix=True s3://demo/curated/operaciones/anio_arribo=2026/mes_arribo=8/part-0000.parquet  filas=5 compresion=SNAPPY
+id_operacion: large_string
+contenedor_num: large_string
+tipo_carga: large_string
+peso_kg: double
+puerto_origen: large_string
+puerto_destino: large_string
+id_transportista: large_string
+nombre_transportista: large_string
+contacto_transportista: large_string
+fecha_arribo: timestamp[ms]
+estado_actual: large_string
+coordinador_asignado: large_string
+bodega_destino: large_string
+costo_usd: decimal128(12, 2)
+puerto_destino_original: large_string
+costo_usd_original: decimal128(12, 2)
+regla_aplicada: string
+id_operacion estado_actual puerto_destino costo_usd puerto_destino_original costo_usd_original            regla_aplicada
+ OP-2026-001     ENTREGADO   BUENAVENTURA   1500.00            BUENAVENTURA            1500.00                       NaN
+ OP-2026-002   EN TRANSITO         TUMACO   2352.00            BUENAVENTURA            2100.00 bloqueo_buenaventura_2026
+ OP-2026-003        ADUANA      CARTAGENA   3400.00               CARTAGENA            3400.00                       NaN
+ OP-2026-004     RETRASADO         TUMACO   1848.00            BUENAVENTURA            1650.00 bloqueo_buenaventura_2026
+ OP-2026-005   EN TRANSITO      CARTAGENA   1890.00               CARTAGENA            1890.00                       NaN
+
+=== hotfix=True s3://demo/quarantine/operaciones/lote=6ae241aa32e9/part-0000.parquet  filas=1 compresion=SNAPPY
+id_operacion: large_string
+contenedor_num: large_string
+tipo_carga: large_string
+peso_kg: large_string
+puerto_origen: large_string
+puerto_destino: large_string
+id_transportista: large_string
+nombre_transportista: large_string
+contacto_transportista: large_string
+fecha_arribo: large_string
+estado_actual: large_string
+coordinador_asignado: large_string
+bodega_destino: large_string
+costo_usd: large_string
+motivo_rechazo: large_string
+id_operacion estado_actual puerto_destino costo_usd                                                                                     motivo_rechazo
+ OP-2026-006   Desconocido   Buenaventura      0.00 peso_kg fuera de rango (-500.0; permitido > 0 y <= 32500); estado_actual no válido ('DESCONOCIDO')

@@ -1,0 +1,41 @@
+2026-11-29 13:08:35,429 INFO etl.config: Configuración cargada desde config\pipeline.yaml
+2026-11-29 13:08:36,079 INFO botocore.credentials: Found credentials in environment variables.
+2026-11-29 13:08:37,102 INFO etl.pipeline: Inicio del pipeline: data/raw/operaciones_logisticas.csv (lote 6ae241aa32e9) -> s3://bucket-demo-local
+2026-11-29 13:08:37,126 INFO etl.extract: CSV leído: data/raw/operaciones_logisticas.csv (6 filas, 14 columnas)
+2026-11-29 13:08:37,139 INFO etl.transform: Transformación: 5 válidos, 1 a cuarentena
+2026-11-29 13:08:37,139 WARNING etl.transform: Cuarentena OP-2026-006: peso_kg fuera de rango (-500.0; permitido > 0 y <= 32500); estado_actual no válido ('DESCONOCIDO')
+2026-11-29 13:08:37,147 INFO etl.reglas: Regla bloqueo_buenaventura_2026: 2 operaciones redirigidas BUENAVENTURA -> TUMACO (+0.12)
+2026-11-29 13:08:37,167 INFO etl.load: Escrito s3://bucket-demo-local/curated/operaciones/anio_arribo=2026/mes_arribo=8/part-0000.parquet (5 filas, 11681 bytes)
+2026-11-29 13:08:37,178 INFO etl.load: Escrito s3://bucket-demo-local/quarantine/operaciones/lote=6ae241aa32e9/part-0000.parquet (1 filas, 9829 bytes)
+2026-11-29 13:08:37,178 INFO etl.pipeline: Fin del pipeline: 6 leídos, 5 válidos, 1 en cuarentena, 2 redirigidos
+2026-11-29 13:08:37,186 INFO etl: Prueba de idempotencia: segunda ejecución con los mismos datos
+2026-11-29 13:08:37,187 INFO etl.pipeline: Inicio del pipeline: data/raw/operaciones_logisticas.csv (lote 6ae241aa32e9) -> s3://bucket-demo-local
+2026-11-29 13:08:37,200 INFO etl.extract: CSV leído: data/raw/operaciones_logisticas.csv (6 filas, 14 columnas)
+2026-11-29 13:08:37,217 INFO etl.transform: Transformación: 5 válidos, 1 a cuarentena
+2026-11-29 13:08:37,217 WARNING etl.transform: Cuarentena OP-2026-006: peso_kg fuera de rango (-500.0; permitido > 0 y <= 32500); estado_actual no válido ('DESCONOCIDO')
+2026-11-29 13:08:37,222 INFO etl.reglas: Regla bloqueo_buenaventura_2026: 2 operaciones redirigidas BUENAVENTURA -> TUMACO (+0.12)
+2026-11-29 13:08:37,234 INFO etl.load: Escrito s3://bucket-demo-local/curated/operaciones/anio_arribo=2026/mes_arribo=8/part-0000.parquet (5 filas, 11681 bytes)
+2026-11-29 13:08:37,242 INFO etl.load: Escrito s3://bucket-demo-local/quarantine/operaciones/lote=6ae241aa32e9/part-0000.parquet (1 filas, 9829 bytes)
+2026-11-29 13:08:37,242 INFO etl.pipeline: Fin del pipeline: 6 leídos, 5 válidos, 1 en cuarentena, 2 redirigidos
+2026-11-29 13:08:37,247 INFO etl: Idempotencia: 2 objetos tras la 1.a ejecución, 2 tras la 2.a, ETags iguales=True
+{
+  "lote": "6ae241aa32e9",
+  "leidos": 6,
+  "validos": 5,
+  "rechazados": 1,
+  "redirigidos": 2,
+  "llaves_curado": [
+    "curated/operaciones/anio_arribo=2026/mes_arribo=8/part-0000.parquet"
+  ],
+  "llaves_cuarentena": [
+    "quarantine/operaciones/lote=6ae241aa32e9/part-0000.parquet"
+  ],
+  "motivos_rechazo": {
+    "OP-2026-006": "peso_kg fuera de rango (-500.0; permitido > 0 y <= 32500); estado_actual no válido ('DESCONOCIDO')"
+  },
+  "idempotencia": {
+    "objetos_ejecucion_1": 2,
+    "objetos_ejecucion_2": 2,
+    "mismas_llaves_y_etags": true
+  }
+}
