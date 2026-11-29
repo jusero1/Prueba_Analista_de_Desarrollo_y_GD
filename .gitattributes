@@ -1,0 +1,7 @@
+# Finales de línea uniformes (LF) aunque se trabaje en Windows:
+# los scripts y el JRXML se ejecutan dentro de contenedores Linux.
+* text=auto eol=lf
+
+*.pdf     binary
+*.png     binary
+*.parquet binary

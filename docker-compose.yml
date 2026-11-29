@@ -1,0 +1,11 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: logistica
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: logistica
+    ports:
+      - "127.0.0.1:5432:5432"   # solo accesible desde tu equipo, no desde la red
+    volumes:
+      - ./sql:/sql:ro

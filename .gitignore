@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+.ruff_cache/
+scripts/validar_jrxml/target/
+*.jasper
+.claude/settings.local.json
+infra/aws/*.generada.json
+# Material de la empresa: el enunciado no se publica (se usa solo en local)
+docs/enunciado.md
+entregables/*.txt
+entregables/entregable_render.md
+*.egg-info/

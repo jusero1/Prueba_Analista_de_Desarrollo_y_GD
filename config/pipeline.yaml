@@ -1,0 +1,52 @@
+# Configuración del pipeline logístico. Cambiar reglas aquí, no en el código.
+
+entrada:
+  ruta_csv: data/raw/operaciones_logisticas.csv
+  valores_nulos: ["NULL", "null", "", "N/A", "NA"]
+
+limpieza:
+  columnas_texto_mayusculas:
+    - tipo_carga
+    - puerto_origen
+    - puerto_destino
+    - nombre_transportista
+    - estado_actual
+    - coordinador_asignado
+    - bodega_destino
+  columnas_obligatorias:
+    - id_operacion
+    - contenedor_num
+    - peso_kg
+    - puerto_origen
+    - puerto_destino
+    - id_transportista
+    - fecha_arribo
+    - estado_actual
+    - costo_usd
+
+validacion:
+  # El enunciado pide "calificaciones entre 0 y 100", columna inexistente en el CSV.
+  # Supuesto: se aplica la misma idea (rangos válidos) a las métricas reales.
+  rangos:
+    peso_kg: {min: 0, min_inclusivo: false, max: 32500}   # peso bruto máx. aprox. contenedor 40'
+    costo_usd: {min: 0, min_inclusivo: true, max: 100000}
+  estados_validos: [EN TRANSITO, ADUANA, RETRASADO, ENTREGADO]
+  patron_contenedor: "^[A-Z]{4}[0-9]{7}$"   # ISO 6346 (sin dígito de control)
+  patron_email: "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+
+reglas_negocio:
+  redirecciones:
+    - nombre: bloqueo_buenaventura_2026
+      activa: false            # feature flag: se activa con el hotfix de Fase 4
+      puerto_original: BUENAVENTURA
+      puerto_nuevo: TUMACO
+      recargo_pct: 0.12
+      estados_excluidos: [ENTREGADO]
+
+salida:
+  bucket: ${S3_BUCKET}
+  prefijo_curado: curated/operaciones
+  prefijo_cuarentena: quarantine/operaciones
+  formato: parquet
+  compresion: snappy
+  particiones: [anio_arribo, mes_arribo]

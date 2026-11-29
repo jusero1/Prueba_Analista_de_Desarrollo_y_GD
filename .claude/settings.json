@@ -1,0 +1,62 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python tareas.py test)",
+      "Bash(python tareas.py lint)",
+      "Bash(python tareas.py test lint)",
+      "Bash(python tareas.py etl-local)",
+      "Bash(python tareas.py jrxml)",
+      "Bash(python tareas.py reporte-pdf:*)",
+      "Bash(python tareas.py verificar-reporte:*)",
+      "Bash(python tareas.py db-up:*)",
+      "Bash(python tareas.py db-ddl)",
+      "Bash(python tareas.py db-acid)",
+      "Bash(python tareas.py db-sql:*)",
+      "Bash(python tareas.py seguridad)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git branch:*)"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(gh repo create:*)",
+      "Bash(python tareas.py etl-aws)",
+      "Bash(python tareas.py aws-preparar:*)",
+      "Bash(python tareas.py aws-verificar)",
+      "Bash(aws:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(~/.aws/**)",
+      "Bash(cat .env:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(aws s3 rm:*)",
+      "Bash(aws s3 rb:*)",
+      "Bash(aws iam create-access-key:*)",
+      "Edit(./tests/**)",
+      "Write(./tests/**)",
+      "Edit(./data/raw/**)",
+      "Write(./data/raw/**)",
+      "Edit(./scripts/validar_jrxml/**)",
+      "Write(./scripts/validar_jrxml/**)",
+      "Edit(./scripts/verificar_reporte.py)",
+      "Write(./scripts/verificar_reporte.py)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && for P in .venv/Scripts/python.exe .venv/bin/python; do if [ -x \"$P\" ]; then \"$P\" -m ruff format -q src scripts tareas.py; \"$P\" -m ruff check -q --fix src scripts tareas.py; break; fi; done; exit 0"
+          }
+        ]
+      }
+    ]
+  }
+}
