@@ -1,7 +1,7 @@
 ### Ejecución 1: python tareas.py etl-aws (2026-11-29 17:21)
 Destino: s3://roldan-prueba-logistica-8b9219 con perfil etl-logistica
 
-$ C:\Users\juans\Documents\roldan-prueba-tecnica\.venv\Scripts\python.exe -m etl
+$ <repo>\.venv\Scripts\python.exe -m etl
 2026-11-29 17:21:55,344 INFO etl.config: Configuración cargada desde config\pipeline.yaml
 2026-11-29 17:21:55,345 INFO etl.pipeline: Inicio del pipeline: data/raw/operaciones_logisticas.csv (lote 6ae241aa32e9) -> s3://roldan-prueba-logistica-8b9219
 2026-11-29 17:21:55,358 INFO etl.extract: CSV leído: data/raw/operaciones_logisticas.csv (6 filas, 14 columnas)
@@ -33,7 +33,7 @@ exit=0
 ### Ejecución 2: python tareas.py etl-aws (idempotencia)
 Destino: s3://roldan-prueba-logistica-8b9219 con perfil etl-logistica
 
-$ C:\Users\juans\Documents\roldan-prueba-tecnica\.venv\Scripts\python.exe -m etl
+$ <repo>\.venv\Scripts\python.exe -m etl
 2026-11-29 17:21:57,985 INFO etl.config: Configuración cargada desde config\pipeline.yaml
 2026-11-29 17:21:57,985 INFO etl.pipeline: Inicio del pipeline: data/raw/operaciones_logisticas.csv (lote 6ae241aa32e9) -> s3://roldan-prueba-logistica-8b9219
 2026-11-29 17:21:57,997 INFO etl.extract: CSV leído: data/raw/operaciones_logisticas.csv (6 filas, 14 columnas)
@@ -64,7 +64,7 @@ exit=0
 
 ### python tareas.py aws-verificar
 
-$ C:\Users\juans\Documents\roldan-prueba-tecnica\.venv\Scripts\python.exe scripts/aws_verificar.py roldan-prueba-logistica-8b9219
+$ <repo>\.venv\Scripts\python.exe scripts/aws_verificar.py roldan-prueba-logistica-8b9219
 s3://roldan-prueba-logistica-8b9219/curated/operaciones/anio_arribo=2026/mes_arribo=8/part-0000.parquet    11528 bytes  5 filas
   -> curated/operaciones: 5 filas
 
