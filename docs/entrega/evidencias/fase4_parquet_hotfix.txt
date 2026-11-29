@@ -1,0 +1,17 @@
+### Filas curadas leídas del Parquet en S3 simulado (moto): flag apagado vs. encendido
+
+--- flag activa=False | redirigidos=0 | cuarentena=['OP-2026-006']
+id_operacion estado_actual puerto_destino costo_usd puerto_destino_original costo_usd_original regla_aplicada
+ OP-2026-001     ENTREGADO   BUENAVENTURA   1500.00            BUENAVENTURA            1500.00            NaN
+ OP-2026-002   EN TRANSITO   BUENAVENTURA   2100.00            BUENAVENTURA            2100.00            NaN
+ OP-2026-003        ADUANA      CARTAGENA   3400.00               CARTAGENA            3400.00            NaN
+ OP-2026-004     RETRASADO   BUENAVENTURA   1650.00            BUENAVENTURA            1650.00            NaN
+ OP-2026-005   EN TRANSITO      CARTAGENA   1890.00               CARTAGENA            1890.00            NaN
+
+--- flag activa=True | redirigidos=2 | cuarentena=['OP-2026-006']
+id_operacion estado_actual puerto_destino costo_usd puerto_destino_original costo_usd_original            regla_aplicada
+ OP-2026-001     ENTREGADO   BUENAVENTURA   1500.00            BUENAVENTURA            1500.00                       NaN
+ OP-2026-002   EN TRANSITO         TUMACO   2352.00            BUENAVENTURA            2100.00 bloqueo_buenaventura_2026
+ OP-2026-003        ADUANA      CARTAGENA   3400.00               CARTAGENA            3400.00                       NaN
+ OP-2026-004     RETRASADO         TUMACO   1848.00            BUENAVENTURA            1650.00 bloqueo_buenaventura_2026
+ OP-2026-005   EN TRANSITO      CARTAGENA   1890.00               CARTAGENA            1890.00                       NaN

@@ -131,7 +131,9 @@ def t_etl_local(a):
 def t_etl_aws(a):
     env = leer_env()
     print(f"Destino: s3://{env.get('S3_BUCKET', '?')} con perfil {env.get('AWS_PROFILE', '?')}")
-    run([py(), "-m", "etl"], env={**env, "PYTHONPATH": str(RAIZ / "src")})
+    # Hotfix v1.0.1: producción activa la redirección con --hotfix (el YAML versionado la deja apagada).
+    extra = ["--hotfix"] if a.hotfix else []
+    run([py(), "-m", "etl", *extra], env={**env, "PYTHONPATH": str(RAIZ / "src")})
 
 
 def t_aws_preparar(a):
@@ -259,7 +261,7 @@ def main() -> None:
     ap.add_argument("--region", default="us-east-1")
     ap.add_argument("--perfil", default="admin-prueba")
     ap.add_argument("--estados", default="EN TRANSITO,ADUANA", help="filtro del reporte, separado por comas")
-    ap.add_argument("--hotfix", action="store_true", help="el reporte incluye la redirección Buenaventura->Tumaco")
+    ap.add_argument("--hotfix", action="store_true", help="redirección Buenaventura->Tumaco activa")
     ap.add_argument("--archivo", help="archivo de sql/ para db-sql")
     a = ap.parse_args()
     if a.lista or not a.tareas:
