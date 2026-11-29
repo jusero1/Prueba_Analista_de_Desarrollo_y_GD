@@ -1,5 +1,5 @@
 
-$ C:\Users\juans\Documents\roldan-prueba-tecnica\.venv\Scripts\python.exe -m etl --local
+$ <repo>\.venv\Scripts\python.exe -m etl --local
 2026-11-29 13:08:31,443 INFO etl.config: Configuración cargada desde config\pipeline.yaml
 2026-11-29 13:08:32,078 INFO botocore.credentials: Found credentials in environment variables.
 2026-11-29 13:08:33,059 INFO etl.pipeline: Inicio del pipeline: data/raw/operaciones_logisticas.csv (lote 6ae241aa32e9) -> s3://bucket-demo-local
