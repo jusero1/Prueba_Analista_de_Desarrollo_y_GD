@@ -1,0 +1,46 @@
+### git log --graph --oneline --all --decorate  (estado tras v1.0.1 y back-merge, antes del commit de documentación)
+*   3340d42 (HEAD -> docs/fase4, develop) Merge hotfix/redireccion-tumaco en develop (back-merge de v1.0.1)
+|\
+| | *   736fbe5 (tag: v1.0.1, main) Merge hotfix/redireccion-tumaco: redirección Buenaventura→Tumaco (+12 %)
+| | |\
+| | |/
+| |/|
+| * | 7ac9b64 (hotfix/redireccion-tumaco) fix(reporte): regenerar el PDF de costos con el hotfix Tumaco aplicado
+| * | 7cbe137 fix(etl): activar la redirección en producción con etl-aws --hotfix
+| * | 0521a2a fix(datos): redirigir Buenaventura→Tumaco con recargo del 12 % en la BD del reporte
+| |/
+| *   c77569d (tag: v1.0.0) Merge develop: release v1.0.0 (Fases 1, 2 y 3 integradas)
+| |\
+| |/
+|/|
+* |   8f482e3 Merge fix/patron-contenedor: patrón ISO 6346 igual en ETL y BD
+|\ \
+| * | 35e5dfd (fix/patron-contenedor) fix(config): alinear patrón de contenedor con el CHECK ISO 6346 de la BD
+|/ /
+* |   254bfbb Merge fix/tareas: ocultar la clave de PostgreSQL y reenviar --hotfix
+|\ \
+| * | 8bdf143 (fix/tareas) fix(tareas): ocultar la clave de PostgreSQL en consola y reenviar --hotfix
+| |/
+* |   bc0a6c9 Merge feature/fase3: reporte JRXML de costos marítimos e integración REST
+|\ \
+| * | c4e1f86 (feature/fase3) feat(reporte): JRXML de costos marítimos con filtro por estado e integración REST
+* | | 8065441 Merge feature/fase1: modelo 3NF, DDL re-ejecutable y demo ACID
+|\| |
+| * | 9de636d (feature/fase1) feat(modelo): modelo 3NF con historial, DDL re-ejecutable y demo ACID en PostgreSQL
+| |/
+* |   d520454 Merge feature/fase2: pipeline ETL CSV→Parquet en S3 y optimización SQL
+|\ \
+| |/
+|/|
+| * fd6a068 (feature/fase2) docs(fase2): evidencia de carga real a S3 con idempotencia y mínimo privilegio
+| * 6f51e51 feat(etl): pipeline CSV→Parquet en S3 con cuarentena, hotfix configurable y optimización SQL
+|/
+* 3e4ca55 chore: estructura inicial
+
+### git tag -n3
+v1.0.0          v1.0.0: primera versión de producción
+
+    ETL con cuarentena y carga idempotente a S3, modelo 3NF en PostgreSQL y
+v1.0.1          v1.0.1: hotfix redirección Buenaventura→Tumaco con recargo del 12 %
+
+    Solo operaciones no entregadas con destino Buenaventura (OP-2026-002 y
