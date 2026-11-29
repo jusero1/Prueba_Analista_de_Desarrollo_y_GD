@@ -29,6 +29,7 @@ JRXML_REPORTE = "reports/costos_operacion_maritima.jrxml"
 PDF_REPORTE = "entregables/reporte_costos_maritimos.pdf"
 ENTREGABLE = "Prueba_Tecnica_Sebastian_Segura"
 IMG_MAVEN = "maven:3.9-eclipse-temurin-17"
+ZONA_HORARIA = os.environ.get("TZ_REPORTE", "America/Bogota")  # zona de Roldán Logistics
 
 
 # ----------------------------------------------------------------- utilidades
@@ -79,9 +80,10 @@ def maven(args: list[str], usa_db: bool = False, secretos: tuple[str, ...] = ())
         return run([mvn, "-q", "-B", *args], cwd=proyecto, check=False, secretos=secretos)
     print("Maven no instalado: se usa Docker (" + IMG_MAVEN + ")")
     extra = ["--add-host=host.docker.internal:host-gateway"] if usa_db else []
+    # Sin TZ el contenedor usa UTC y la "Fecha de generación" del PDF saldría 5 h adelantada.
     return run(
         [
-            "docker", "run", "--rm", *extra,
+            "docker", "run", "--rm", *extra, "-e", f"TZ={ZONA_HORARIA}",
             "-v", f"{RAIZ}:/work", "-v", "roldan-m2:/root/.m2",
             "-w", "/work/scripts/validar_jrxml", IMG_MAVEN, "mvn", "-q", "-B", *args,
         ],

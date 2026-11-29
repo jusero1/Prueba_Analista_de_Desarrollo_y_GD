@@ -264,7 +264,7 @@ gitGraph
 
 | Capa | Comando | Resultado | Archivo |
 |---|---|---|---|
-| Golden tests | `python tareas.py test` | **20 passed** en `hotfix/*`, `main` y `develop` (incluye `test_redirige_solo_operaciones_no_entregadas`: 2352.00, 1848.00 y OP-001 = 1500.00) | `fase4_tests.txt` |
+| Golden tests | `python tareas.py test` | **20 passed** en `hotfix/*`, `main` y `develop`, las tres corridas en `fase4_tests.txt` (incluye `test_redirige_solo_operaciones_no_entregadas`: 2352.00, 1848.00 y OP-001 = 1500.00) | `fase4_tests.txt` |
 | ETL (S3 simulado) | `python tareas.py etl-local --hotfix` | `6 leídos, 5 válidos, 1 en cuarentena, 2 redirigidos`; segunda ejecución con los mismos ETag (idempotente) | `fase4_etl_local_hotfix.txt` |
 | Parquet curado | lectura de la llave `curated/` | OP-002 TUMACO 2352.00 (original 2100.00), OP-004 TUMACO 1848.00 (original 1650.00), OP-001 BUENAVENTURA 1500.00 sin `regla_aplicada` | `fase4_parquet_hotfix.txt` |
 | BD del reporte | `db-sql --archivo 06_hotfix_tumaco.sql` | `UPDATE 2`; re-ejecución `UPDATE 0`; reversión `UPDATE 2` con los originales exactos; re-aplicación `UPDATE 2` | `fase4_hotfix_bd.txt` |
@@ -313,7 +313,7 @@ Se propone la opción **(a)**: hotfix `v1.0.1` desde `main`, a cargo de un devel
 | T+0:30 → T+3:00 | Rama `hotfix/*`, cambio mínimo, tests y scripts de aplicación y reversión | Developer |
 | T+3:00 → T+5:00 | PR: CI en verde, revisión de CODEOWNERS (datos) y del DBA para `sql/06` | Revisores |
 | T+5:00 → T+7:00 | Ensayo sobre una copia de producción: `sql/06`, `etl-aws --hotfix` en staging, reporte con `--hotfix` y comparación de las cifras con el PO | Developer + PO |
-| T+7:00 → T+8:00 | **Aprobación del PO** y respuestas del negocio confirmadas (si OP-004 refrigerado no puede ir a Tumaco, se excluye por configuración antes del despliegue) | PO |
+| T+7:00 → T+8:00 | **Aprobación del PO** y respuestas del negocio confirmadas. Si OP-004 (refrigerado) no puede ir a Tumaco, hay que excluirla antes del despliegue: hoy la regla solo excluye por **estado** (`estados_excluidos`), así que requiere un cambio pequeño (`tipos_carga_excluidos` en la regla, en `reglas.py` y en `sql/06`, cuyo control de "exactamente 2" pasaría a 1), con su test | PO / Developers |
 | T+8:00 → T+10:00 | Despliegue en una ventana acordada: merge a `main`, tag `v1.0.1`, `sql/06` y `etl-aws --hotfix`; luego back-merge a `develop` | Developer |
 | T+10:00 → T+24:00 | Monitoreo (conteos, cuarentena, reporte), comunicación a los stakeholders y holgura para imprevistos | Developer + PO |
 
@@ -335,7 +335,8 @@ Se propone la opción **(a)**: hotfix `v1.0.1` desde `main`, a cargo de un devel
 - [x] Reporte regenerado y verificado contra el CSV (`verificar-reporte --hotfix`: CORRECTO).
 - [x] Tag `v1.0.1` y back-merge a `develop`.
 - [x] ADR-017 y esta documentación.
-- [ ] PR revisado por CODEOWNERS y aprobación del PO en GitHub (pendiente de publicar el repositorio).
+- [x] Aprobación del PO: **simulada** en esta prueba (ver supuestos, sección 5). En un equipo real queda registrada en el PR, que la plantilla exige.
+- [x] Revisión por CODEOWNERS: no aplica en local (repositorio de un solo autor, sin remoto); el flujo con PR, ruleset y CODEOWNERS está descrito en la sección 2.
 
 ### 4.7 Comunicación y cierre
 
@@ -357,6 +358,9 @@ Se propone la opción **(a)**: hotfix `v1.0.1` desde `main`, a cargo de un devel
 - RETRASADO sí se redirige: no ha llegado. Solo ENTREGADO es final (`estado_operacion.es_final`).
 - La "producción" de la prueba es la ejecución `etl-aws` y la base PostgreSQL de la que lee el reporte. No se ejecutó `etl-aws --hotfix` contra S3 real en esta fase (queda como paso de despliegue; la evidencia es con moto).
 - El nombre de la rama es `hotfix/redireccion-tumaco`. Cualquier nombre descriptivo bajo `hotfix/` cumple la convención.
+- **La aprobación del PO y las respuestas del negocio (sección 4.5) se simularon** para poder ejecutar el hotfix de punta a punta: se asumió que el 12 % aplica al costo total, que RETRASADO se redirige y que OP-004 (refrigerada) puede ir a Tumaco. En un caso real, el merge a `main` (T+8:00 de la sección 4.4) espera esas respuestas; si alguna cambia, se ajusta la regla antes del despliegue, no después.
+- `feature/fase3` nació de `feature/fase1` y no de `develop`, a propósito: la vista del reporte depende del DDL de la Fase 1, que aún no estaba integrado. Es una rama apilada (*stacked branch*): se integró a `develop` después de `feature/fase1`, en orden. Con PR reales, el PR de la Fase 3 apuntaría a `feature/fase1` hasta que esta se fusionara.
+- Los commits llevan la línea `Co-Authored-By: Claude`: el trabajo se hizo con asistencia de IA, con las decisiones, la verificación y la responsabilidad del autor (ver README).
 
 ## Preguntas probables del evaluador
 
