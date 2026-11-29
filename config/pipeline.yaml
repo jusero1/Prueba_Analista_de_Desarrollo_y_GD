@@ -37,7 +37,10 @@ validacion:
 reglas_negocio:
   redirecciones:
     - nombre: bloqueo_buenaventura_2026
-      activa: false            # feature flag: se activa con el hotfix de Fase 4
+      # Feature flag. Apagado en el YAML versionado (los golden tests fijan ese valor por defecto).
+      # Hotfix v1.0.1: producción lo activa con `python tareas.py etl-aws --hotfix` (ADR-017).
+      # Reversión: ejecutar sin --hotfix (la ETL recalcula desde los originales) + sql/07.
+      activa: false
       puerto_original: BUENAVENTURA
       puerto_nuevo: TUMACO
       recargo_pct: 0.12
