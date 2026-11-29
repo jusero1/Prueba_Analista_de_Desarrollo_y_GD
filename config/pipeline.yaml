@@ -31,7 +31,7 @@ validacion:
     peso_kg: {min: 0, min_inclusivo: false, max: 32500}   # peso bruto máx. aprox. contenedor 40'
     costo_usd: {min: 0, min_inclusivo: true, max: 100000}
   estados_validos: [EN TRANSITO, ADUANA, RETRASADO, ENTREGADO]
-  patron_contenedor: "^[A-Z]{4}[0-9]{7}$"   # ISO 6346 (sin dígito de control)
+  patron_contenedor: "^[A-Z]{3}[UJZ][0-9]{7}$"   # ISO 6346 = CHECK de la BD (formato; dígito de control sin validar)
   patron_email: "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
 
 reglas_negocio:
