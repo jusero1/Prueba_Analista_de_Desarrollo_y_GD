@@ -18,11 +18,13 @@ Para reproducirlo (Docker encendido, sin instalar Java ni Maven):
 python tareas.py db-up db-ddl
 python tareas.py db-sql --archivo 05_vista_reporte.sql
 python tareas.py jrxml                          # compila con JasperReports 6.21 y revisa requisitos
-python tareas.py reporte-pdf                    # PDF real + verificación contra el CSV
+python tareas.py reporte-pdf                    # PDF real + verificación contra el CSV (BD v1.0.0, sin hotfix)
 python tareas.py reporte-pdf --estados ADUANA   # prueba del filtro
 ```
 
 El PDF queda en `entregables/reporte_costos_maritimos.pdf` (la última ejecución es la que queda en disco).
+
+> **Versión de los datos.** Esta fase se validó sobre la BD de **v1.0.0** (sin redirección). Desde **v1.0.1** (hotfix de la Fase 4, `sql/06_hotfix_tumaco.sql`) la BD tiene OP-002 y OP-004 en TUMACO con +12 %, y el PDF versionado en `entregables/` es el de v1.0.1. Para reproducir cada versión: con hotfix, `python tareas.py db-sql --archivo 06_hotfix_tumaco.sql` y `python tareas.py reporte-pdf --hotfix`; sin hotfix, `python tareas.py db-sql --archivo 07_revertir_hotfix_tumaco.sql` y `python tareas.py reporte-pdf`. El verificador recibe `--hotfix` para saber qué valores esperar.
 
 ## 1. Fuente de datos: vista `vw_reporte_costos_maritimos`
 
@@ -32,6 +34,7 @@ El PDF queda en `entregables/reporte_costos_maritimos.pdf` (la última ejecució
 - `costo_usd` y `peso_kg` son `NUMERIC` → `java.math.BigDecimal` en Jasper (dinero exacto, nunca `Double`).
 - Crea `rol_reporte_lectura` (sin login), que solo tiene `SELECT` sobre la vista: es el rol que usaría el data source del servidor.
 - OP-2026-006 no aparece porque nunca entró a la capa curada (cuarentena de la Fase 2).
+- **Supuesto (costura ETL → BD del reporte):** en esta prueba la BD se siembra con `sql/02_datos.sql`, cuyos valores son la salida curada de la ETL (5 operaciones, textos en MAYÚSCULAS, `NUMERIC(12,2)`), escritos como `INSERT … ON CONFLICT DO NOTHING` para que la demo sea reproducible sin AWS. No hay todavía un *loader* automático del Parquet a PostgreSQL. En producción sería un paso más del pipeline: `COPY` desde el Parquet curado (psycopg) a una tabla de *staging* y `MERGE` a `operacion`, o leer el Parquet directamente con Athena JDBC (ADR-012, opción 3). Así la regla de negocio tendría una sola fuente de verdad: la ETL.
 - ¿Por qué una vista y no los JOIN dentro del JRXML, o Athena? Ver [ADR-012](../adr/012-fuente-reporte-vista-postgresql.md).
 
 ## 2. Diseño del reporte
@@ -48,12 +51,12 @@ El PDF queda en `entregables/reporte_costos_maritimos.pdf` (la última ejecució
 +--------------------------------------------------------------------------------------------+
 | grp_puerto_origen HEADER   Puerto de origen: HOUSTON                        1 operación (*) |
 |   grp_estado HEADER          Estado: ADUANA                                                 |
-|     DETAIL                   OP-2026-003 | CMAU4567890 | PELIGROSO (QUIMICOS) | ... | 12,000.75 kg | $ 3,400.00 |
-|   grp_estado FOOTER          Subtotal ADUANA (1)      Promedio peso / Costo: 12,000.75 kg   $ 3,400.00 |
+|     DETAIL                   OP-2026-003 | CMAU4567890 | PELIGROSO (QUIMICOS) | ... | 12,000.75 kg | USD 3,400.00 |
+|   grp_estado FOOTER          Subtotal ADUANA (1)      Promedio peso / Costo: 12,000.75 kg   USD 3,400.00 |
 | grp_puerto_origen FOOTER   Total puerto HOUSTON  Promedio peso / Total costo: $V{PROMEDIO_PESO}  $V{TOTAL_COSTO} |
 |  ... (MANZANILLO, SHANGHAI) ...                                                            |
 +--------------------------------------------------------------------------------------------+
-| SUMMARY   Total general (3 operaciones)    Promedio peso / Total costo: 16,566.92 kg  $ 7,390.00 |
+| SUMMARY   Total general (3 operaciones)    Promedio peso / Total costo: 16,566.92 kg  USD 7,390.00 |
 +--------------------------------------------------------------------------------------------+
 | PAGE FOOTER   Indicadores ... · Fuente: vw_reporte_costos_maritimos        Página 1 de 1   |
 +--------------------------------------------------------------------------------------------+
@@ -72,7 +75,7 @@ El PDF queda en `entregables/reporte_costos_maritimos.pdf` (la última ejecució
 | Subtotales por estado | `TOTAL_COSTO_ESTADO`, `PROMEDIO_PESO_ESTADO`, `CANT_OPERACIONES_ESTADO` (reinicio en `grp_estado`) | Lectura gerencial dentro de cada puerto |
 | Totales generales | `TOTAL_COSTO_GENERAL` y `PROMEDIO_PESO_GENERAL` con reinicio por reporte, en el *summary* | Una variable por grupo en el *summary* solo muestra el último puerto. El promedio general se calcula sobre **todas las filas**, no como promedio de promedios |
 | `evaluationTime` | Conteo de operaciones en el **encabezado** del puerto con `evaluationTime="Group"`. "Página X de **Y**" con `evaluationTime="Report"` | `evaluationTime` define **cuándo se pinta** el campo. En un encabezado, el valor aún no está completo |
-| Formatos | Moneda `¤ #,##0.00` (el símbolo sale del `REPORT_LOCALE` del servidor; la columna dice "Costo (USD)"), peso `#,##0.00 kg`, fechas `dd/MM/yyyy` | Dos decimales, separador de miles, unidad visible |
+| Formatos | Moneda `'USD '#,##0.00`, peso `#,##0.00 kg`, fechas `dd/MM/yyyy`. La fecha de generación usa la zona del servidor (`REPORT_TIME_ZONE`; en la demo, `TZ=America/Bogota` en el contenedor) | Dos decimales, separador de miles, unidad visible. Se descartó `¤` (símbolo según `REPORT_LOCALE`): en un servidor con locale es_CO imprimiría "$", que en Colombia es el peso, ambiguo para un reporte en dólares |
 | Estilos | `Base` (por defecto), `Titulo`, `Subtitulo`, `EncabezadoColumna`, `GrupoPuerto`, `GrupoEstado`, `Detalle` (filas alternas con `conditionalStyle`), `Subtotal`, `TotalPuerto`, `TotalGeneral`, `Nota` | Cambiar la identidad visual en un solo lugar |
 | Filtro visible | El subtítulo imprime los estados recibidos | El PDF exportado deja constancia del filtro con que se generó |
 | Sin datos | `whenNoDataType="NoDataSection"` + banda `noData` | Un PDF vacío confunde; este explica que el filtro no devolvió filas (probado: `evidencias/fase3_nodata.txt`) |
@@ -106,8 +109,10 @@ Valores esperados, **calculados a mano desde el CSV** (sin OP-2026-006, que est�
 | | SHANGHAI | OP-002 (EN TRANSITO) | 2,100.00 | 18,200.00 |
 | | **Total general** | 3 | **7,390.00** | (12,000.75 + 19,500 + 18,200) / 3 = **16,566.92** |
 | Solo ADUANA | HOUSTON | OP-003 | 3,400.00 | 12,000.75 |
+| **Con hotfix (v1.0.1)**, EN TRANSITO + ADUANA | SHANGHAI | OP-002 (EN TRANSITO), redirigida a TUMACO | **2,352.00** (2,100.00 × 1.12) | 18,200.00 |
+| | **Total general** | 3 | **7,642.00** | 16,566.92 (el peso no cambia) |
 
-ROTTERDAM no aparece porque sus operaciones están ENTREGADO y RETRASADO.
+ROTTERDAM no aparece porque sus operaciones están ENTREGADO y RETRASADO. OP-004 (ROTTERDAM, RETRASADO) también se redirige en v1.0.1 (1,650.00 → 1,848.00), pero el filtro por defecto no la incluye; el control con los 4 estados está en `evidencias/fase4_reporte_hotfix.txt` (ROTTERDAM = 3,348.00). Las tablas de arriba son las de **v1.0.0** (sin hotfix), que es el estado en que se validó esta fase.
 
 | Capa | Comando | Resultado real |
 |---|---|---|
@@ -115,9 +120,9 @@ ROTTERDAM no aparece porque sus operaciones están ENTREGADO y RETRASADO.
 | 2. Números (`scripts/verificar_reporte.py` recalcula desde el CSV y revisa el texto del PDF bloque por bloque) | `python tareas.py reporte-pdf` y `--estados ADUANA` | `Resultado: CORRECTO` en ambos (`evidencias/fase3_validacion.txt`). Los valores impresos coinciden con la tabla de arriba |
 | 2a. Verificador aislado | `python tareas.py verificar-reporte` | `Resultado: CORRECTO` (`evidencias/fase3_verificar.txt`) |
 | 2b. Sin datos | `python tareas.py reporte-pdf --estados DESCONOCIDO` | Se imprime la banda `noData`, `Resultado: CORRECTO` (`evidencias/fase3_nodata.txt`) |
-| 3. Revisión manual del PDF | Lista de chequeo de `docs/guia_validacion_jasper.md` §5 | **Pendiente de mi revisión** |
+| 3. Revisión manual del PDF | Lista de chequeo de `docs/guia_validacion_jasper.md` §5 | **8/8 en verde** sobre el PDF versionado (v1.0.1, generado el 29-nov a las 18:29 hora de Bogotá): título, fecha y filtro visibles; cada puerto una sola vez; estados agrupados; total y promedio por puerto coherentes; montos `USD #,##0.00` y peso en kg; sin `null` ni texto cortado; "Página 1 de 1"; con `--estados ADUANA` solo sale HOUSTON (`evidencias/fase3_validacion.txt`) |
 
-La base usada **no** tiene aplicada la redirección a Tumaco (Fase 4), por eso no se usa `--hotfix`. Con el hotfix, SHANGHAI (OP-002) debe mostrar 2,352.00.
+Las capas 1 y 2 se ejecutaron sobre la BD de v1.0.0, sin `--hotfix`. Después del hotfix de la Fase 4 se repitió la capa 2 con `python tareas.py reporte-pdf --hotfix` (SHANGHAI = 2,352.00, `Resultado: CORRECTO`, `evidencias/fase4_reporte_hotfix.txt`); ese es el PDF versionado.
 
 ## 5. Integración segura con la REST API de JasperReports Server
 
@@ -202,7 +207,7 @@ def pdf_costos_maritimos(estados: list[str]) -> bytes:
 ## 6. Compatibilidad: JasperReports 7 frente a 6.x
 
 - JasperReports 7 cambió el formato del JRXML: ya no usa el XSD `http://jasperreports.sourceforge.net/jasperreports` y pasa a elementos genéricos (`<element kind="textField">`). Un JRXML en formato 7 **no compila** en una librería 6.x.
-- Este reporte está en formato **6.x** y compila con JasperReports 6.21.3 (`python tareas.py jrxml`). Jaspersoft Studio 7 lo puede abrir y convertir, pero después de guardarlo ya no sirve en 6.x. Si se edita con Studio 7, hay que fijar la compatibilidad 6.x en *Preferences → Jaspersoft Studio → Compatibility*.
+- Este reporte está en formato **6.x** y compila con JasperReports 6.21.3 (`python tareas.py jrxml`). Jaspersoft Studio 7 lo puede abrir y convertir, pero después de guardarlo en formato 7 ya no sirve en 6.x. Por eso el archivo fuente se mantiene con un Studio 6.x (o se edita como XML) mientras el servidor sea 6.x; cualquier conversión se valida de nuevo con `python tareas.py jrxml` antes de publicarla.
 - **Supuesto a confirmar con el evaluador:** la versión de su JasperReports Server o Studio. Si fuera 7, basta convertir el archivo con Studio y validar cambiando `jasperreports.version` en `scripts/validar_jrxml/pom.xml`.
 
 ## 7. Equivalencias con Power BI Report Builder (paginado)
