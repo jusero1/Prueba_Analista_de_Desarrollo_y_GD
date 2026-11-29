@@ -1,0 +1,26 @@
+### Caso sin datos (banda noData): python tareas.py reporte-pdf --estados DESCONOCIDO  (2026-11-29 17:30)
+Maven no instalado: se usa Docker (maven:3.9-eclipse-temurin-17)
+
+$ docker run --rm --add-host=host.docker.internal:host-gateway -v <repo>:/work -v roldan-m2:/root/.m2 -w /work/scripts/validar_jrxml maven:3.9-eclipse-temurin-17 mvn -q -B compile exec:java -Dexec.mainClass=validador.GenerarPdf -Dexec.args='/work/reports/costos_operacion_maritima.jrxml' '/work/entregables/reporte_costos_maritimos.pdf' jdbc:postgresql://host.docker.internal:5432/logistica logistica '***' 'DESCONOCIDO'
+Texto del reporte: /work/entregables/reporte_costos_maritimos.txt
+PDF generado: /work/entregables/reporte_costos_maritimos.pdf (1 pagina/s), filtro=[DESCONOCIDO]
+
+$ C:\Python314\python.exe scripts/verificar_reporte.py entregables/reporte_costos_maritimos.txt --estados DESCONOCIDO
+Filtro: ['DESCONOCIDO'] | hotfix: False
+  [OK] No se imprime 'null' (típico de un total en encabezado sin evaluationTime=Group)
+  [AVISO] Ningún puerto aparece en el texto; no se pudo revisar por bloques
+  [OK] HOUSTON NO aparece (ninguna operación suya cumple el filtro)
+  [OK] MANZANILLO NO aparece (ninguna operación suya cumple el filtro)
+  [OK] ROTTERDAM NO aparece (ninguna operación suya cumple el filtro)
+  [OK] SHANGHAI NO aparece (ninguna operación suya cumple el filtro)
+  [OK] El estado ADUANA NO aparece en el reporte
+  [OK] El estado EN TRANSITO NO aparece en el reporte
+  [OK] El estado ENTREGADO NO aparece en el reporte
+  [OK] El estado RETRASADO NO aparece en el reporte
+
+Resultado: CORRECTO
+
+--- Texto impreso por el reporte ---
+Indicadores de Costos de Operación Marítima
+Filtro aplicado (estado): DESCONOCIDO
+No hay operaciones que cumplan el filtro seleccionado.

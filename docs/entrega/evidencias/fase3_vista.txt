@@ -1,0 +1,29 @@
+### python tareas.py db-sql --archivo 05_vista_reporte.sql  (2026-11-29 17:30)
+
+$ docker compose exec -T postgres psql -U logistica -d logistica -v ON_ERROR_STOP=1 -f /sql/05_vista_reporte.sql
+SET
+SET
+CREATE VIEW
+COMMENT
+DO
+GRANT
+GRANT
+
+=== Vista vw_reporte_costos_maritimos (todas las operaciones curadas) ===
+ puerto_origen | estado_actual | id_operacion | contenedor_num |      tipo_carga      | peso_kg  | costo_usd | fecha_arribo |    nombre_transportista
+---------------+---------------+--------------+----------------+----------------------+----------+-----------+--------------+-----------------------------
+ HOUSTON       | ADUANA        | OP-2026-003  | CMAU4567890    | PELIGROSO (QUIMICOS) | 12000.75 |   3400.00 | 2026-08-22   | LOGISTICA DEL PACIFICO S.A.
+ MANZANILLO    | EN TRANSITO   | OP-2026-005  | HPLU5554443    | CARGA GENERAL        | 19500.00 |   1890.00 | 2026-08-25   | TRANSPORTES ROLDAN EXPRESS
+ ROTTERDAM     | ENTREGADO     | OP-2026-001  | MRKU9876543    | REFRIGERADO          | 24500.50 |   1500.00 | 2026-08-15   | LOGISTICA DEL PACIFICO S.A.
+ ROTTERDAM     | RETRASADO     | OP-2026-004  | MRKU8881112    | REFRIGERADO          | 26000.00 |   1650.00 | 2026-08-24   | LOGISTICA DEL PACIFICO S.A.
+ SHANGHAI      | EN TRANSITO   | OP-2026-002  | MSCU1234567    | CARGA GENERAL        | 18200.00 |   2100.00 | 2026-08-18   | TRANSPORTES ROLDAN EXPRESS
+(5 rows)
+
+=== Control: lo que el reporte debe mostrar con el filtro por defecto (EN TRANSITO, ADUANA) ===
+ puerto_origen | operaciones | total_costo_usd | promedio_peso_kg
+---------------+-------------+-----------------+------------------
+ HOUSTON       |           1 |         3400.00 |         12000.75
+ MANZANILLO    |           1 |         1890.00 |         19500.00
+ SHANGHAI      |           1 |         2100.00 |         18200.00
+               |           3 |         7390.00 |         16566.92
+(4 rows)
