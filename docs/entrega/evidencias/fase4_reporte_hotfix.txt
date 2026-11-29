@@ -1,0 +1,66 @@
+### python tareas.py reporte-pdf --hotfix  (BD con sql/06 aplicado; filtro por defecto EN TRANSITO + ADUANA)
+### Este es el PDF versionado en entregables/ desde v1.0.1
+Maven no instalado: se usa Docker (maven:3.9-eclipse-temurin-17)
+
+$ docker run --rm --add-host=host.docker.internal:host-gateway -v .:/work -v roldan-m2:/root/.m2 -w /work/scripts/validar_jrxml maven:3.9-eclipse-temurin-17 mvn -q -B compile exec:java -Dexec.mainClass=validador.GenerarPdf -Dexec.args='/work/reports/costos_operacion_maritima.jrxml' '/work/entregables/reporte_costos_maritimos.pdf' jdbc:postgresql://host.docker.internal:5432/logistica logistica '***' 'EN TRANSITO,ADUANA'
+Texto del reporte: /work/entregables/reporte_costos_maritimos.txt
+PDF generado: /work/entregables/reporte_costos_maritimos.pdf (1 pagina/s), filtro=[EN TRANSITO, ADUANA]
+
+$ C:\Python314\python.exe scripts/verificar_reporte.py entregables/reporte_costos_maritimos.txt --estados EN TRANSITO,ADUANA --hotfix
+Filtro: ['ADUANA', 'EN TRANSITO'] | hotfix: True
+  [OK] Aparece el puerto HOUSTON
+  [OK] HOUSTON: TOTAL_COSTO = 3,400.00
+  [OK] HOUSTON: promedio peso_kg = 12,000.75
+  [OK] Aparece el puerto MANZANILLO
+  [OK] MANZANILLO: TOTAL_COSTO = 1,890.00
+  [OK] MANZANILLO: promedio peso_kg = 19,500.00
+  [OK] Aparece el puerto SHANGHAI
+  [OK] SHANGHAI: TOTAL_COSTO = 2,352.00
+  [OK] SHANGHAI: promedio peso_kg = 18,200.00
+  [OK] No se imprime 'null' (típico de un total en encabezado sin evaluationTime=Group)
+  [OK] Bloque HOUSTON sin cifras ajenas
+  [OK] Bloque HOUSTON sin cifras ajenas
+  [OK] Bloque MANZANILLO sin cifras ajenas
+  [OK] Bloque MANZANILLO sin cifras ajenas
+  [OK] Bloque SHANGHAI sin cifras ajenas
+  [OK] Bloque SHANGHAI sin cifras ajenas
+  [OK] ROTTERDAM NO aparece (ninguna operación suya cumple el filtro)
+  [OK] El estado ENTREGADO NO aparece en el reporte
+  [OK] El estado RETRASADO NO aparece en el reporte
+
+Resultado: CORRECTO
+
+
+### python tareas.py reporte-pdf --hotfix --estados "EN TRANSITO,ADUANA,RETRASADO,ENTREGADO"
+### Control: ROTTERDAM = OP-2026-001 ENTREGADO 1,500.00 (sin cambio) + OP-2026-004 RETRASADO 1,848.00 = 3,348.00
+Maven no instalado: se usa Docker (maven:3.9-eclipse-temurin-17)
+
+$ docker run --rm --add-host=host.docker.internal:host-gateway -v .:/work -v roldan-m2:/root/.m2 -w /work/scripts/validar_jrxml maven:3.9-eclipse-temurin-17 mvn -q -B compile exec:java -Dexec.mainClass=validador.GenerarPdf -Dexec.args='/work/reports/costos_operacion_maritima.jrxml' '/work/entregables/reporte_costos_maritimos.pdf' jdbc:postgresql://host.docker.internal:5432/logistica logistica '***' 'EN TRANSITO,ADUANA,RETRASADO,ENTREGADO'
+Texto del reporte: /work/entregables/reporte_costos_maritimos.txt
+PDF generado: /work/entregables/reporte_costos_maritimos.pdf (2 pagina/s), filtro=[EN TRANSITO, ADUANA, RETRASADO, ENTREGADO]
+
+$ C:\Python314\python.exe scripts/verificar_reporte.py entregables/reporte_costos_maritimos.txt --estados EN TRANSITO,ADUANA,RETRASADO,ENTREGADO --hotfix
+Filtro: ['ADUANA', 'EN TRANSITO', 'ENTREGADO', 'RETRASADO'] | hotfix: True
+  [OK] Aparece el puerto HOUSTON
+  [OK] HOUSTON: TOTAL_COSTO = 3,400.00
+  [OK] HOUSTON: promedio peso_kg = 12,000.75
+  [OK] Aparece el puerto MANZANILLO
+  [OK] MANZANILLO: TOTAL_COSTO = 1,890.00
+  [OK] MANZANILLO: promedio peso_kg = 19,500.00
+  [OK] Aparece el puerto ROTTERDAM
+  [OK] ROTTERDAM: TOTAL_COSTO = 3,348.00
+  [OK] ROTTERDAM: promedio peso_kg = 25,250.25
+  [OK] Aparece el puerto SHANGHAI
+  [OK] SHANGHAI: TOTAL_COSTO = 2,352.00
+  [OK] SHANGHAI: promedio peso_kg = 18,200.00
+  [OK] No se imprime 'null' (típico de un total en encabezado sin evaluationTime=Group)
+  [OK] Bloque HOUSTON sin cifras ajenas
+  [OK] Bloque HOUSTON sin cifras ajenas
+  [OK] Bloque MANZANILLO sin cifras ajenas
+  [OK] Bloque MANZANILLO sin cifras ajenas
+  [OK] Bloque ROTTERDAM sin cifras ajenas
+  [OK] Bloque ROTTERDAM sin cifras ajenas
+  [OK] Bloque SHANGHAI sin cifras ajenas
+  [OK] Bloque SHANGHAI sin cifras ajenas
+
+Resultado: CORRECTO

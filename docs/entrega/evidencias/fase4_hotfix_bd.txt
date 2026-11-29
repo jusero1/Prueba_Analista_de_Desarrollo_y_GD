@@ -1,0 +1,114 @@
+### 1) Primera aplicación: python tareas.py db-sql --archivo 06_hotfix_tumaco.sql
+
+$ docker compose exec -T postgres psql -U logistica -d logistica -v ON_ERROR_STOP=1 -f /sql/06_hotfix_tumaco.sql
+SET
+SET
+BEGIN
+CREATE TABLE
+CREATE INDEX
+COMMENT
+UPDATE 2
+DO
+COMMIT
+
+=== Operaciones tras el hotfix (OP-2026-001 ENTREGADO sigue en COBUN con 1500.00) ===
+ id_operacion |   estado    | puerto_destino | costo_usd
+--------------+-------------+----------------+-----------
+ OP-2026-001  | ENTREGADO   | BUENAVENTURA   |   1500.00
+ OP-2026-002  | EN TRANSITO | TUMACO         |   2352.00
+ OP-2026-003  | ADUANA      | CARTAGENA      |   3400.00
+ OP-2026-004  | RETRASADO   | TUMACO         |   1848.00
+ OP-2026-005  | EN TRANSITO | CARTAGENA      |   1890.00
+(5 rows)
+
+=== Auditoría de la regla (valores originales para reversión) ===
+ id_operacion |           regla           | origen_dest | nuevo_dest | costo_usd_original | costo_usd_nuevo | recargo_pct |  usuario  | situacion
+--------------+---------------------------+-------------+------------+--------------------+-----------------+-------------+-----------+-----------
+ OP-2026-004  | bloqueo_buenaventura_2026 | COBUN       | COTCO      |            1650.00 |         1848.00 |      0.1200 | logistica | VIGENTE
+ OP-2026-002  | bloqueo_buenaventura_2026 | COBUN       | COTCO      |            2100.00 |         2352.00 |      0.1200 | logistica | VIGENTE
+(2 rows)
+
+
+### 2) Re-ejecución (idempotencia: no debe haber recargo doble)
+
+$ docker compose exec -T postgres psql -U logistica -d logistica -v ON_ERROR_STOP=1 -f /sql/06_hotfix_tumaco.sql
+SET
+SET
+BEGIN
+CREATE TABLE
+CREATE INDEX
+COMMENT
+UPDATE 0
+DO
+COMMIT
+
+=== Operaciones tras el hotfix (OP-2026-001 ENTREGADO sigue en COBUN con 1500.00) ===
+ id_operacion |   estado    | puerto_destino | costo_usd
+--------------+-------------+----------------+-----------
+ OP-2026-001  | ENTREGADO   | BUENAVENTURA   |   1500.00
+ OP-2026-002  | EN TRANSITO | TUMACO         |   2352.00
+ OP-2026-003  | ADUANA      | CARTAGENA      |   3400.00
+ OP-2026-004  | RETRASADO   | TUMACO         |   1848.00
+ OP-2026-005  | EN TRANSITO | CARTAGENA      |   1890.00
+(5 rows)
+
+=== Auditoría de la regla (valores originales para reversión) ===
+ id_operacion |           regla           | origen_dest | nuevo_dest | costo_usd_original | costo_usd_nuevo | recargo_pct |  usuario  | situacion
+--------------+---------------------------+-------------+------------+--------------------+-----------------+-------------+-----------+-----------
+ OP-2026-004  | bloqueo_buenaventura_2026 | COBUN       | COTCO      |            1650.00 |         1848.00 |      0.1200 | logistica | VIGENTE
+ OP-2026-002  | bloqueo_buenaventura_2026 | COBUN       | COTCO      |            2100.00 |         2352.00 |      0.1200 | logistica | VIGENTE
+(2 rows)
+
+
+### 3) Reversión: python tareas.py db-sql --archivo 07_revertir_hotfix_tumaco.sql
+
+$ docker compose exec -T postgres psql -U logistica -d logistica -v ON_ERROR_STOP=1 -f /sql/07_revertir_hotfix_tumaco.sql
+SET
+SET
+BEGIN
+UPDATE 2
+DO
+COMMIT
+
+=== Operaciones tras la reversión (valores originales) ===
+ id_operacion | puerto_destino | costo_usd
+--------------+----------------+-----------
+ OP-2026-001  | BUENAVENTURA   |   1500.00
+ OP-2026-002  | BUENAVENTURA   |   2100.00
+ OP-2026-003  | CARTAGENA      |   3400.00
+ OP-2026-004  | BUENAVENTURA   |   1650.00
+ OP-2026-005  | CARTAGENA      |   1890.00
+(5 rows)
+
+
+### 4) Re-aplicación tras la reversión (estado final = hotfix en producción)
+
+$ docker compose exec -T postgres psql -U logistica -d logistica -v ON_ERROR_STOP=1 -f /sql/06_hotfix_tumaco.sql
+SET
+SET
+BEGIN
+CREATE TABLE
+CREATE INDEX
+COMMENT
+UPDATE 2
+DO
+COMMIT
+
+=== Operaciones tras el hotfix (OP-2026-001 ENTREGADO sigue en COBUN con 1500.00) ===
+ id_operacion |   estado    | puerto_destino | costo_usd
+--------------+-------------+----------------+-----------
+ OP-2026-001  | ENTREGADO   | BUENAVENTURA   |   1500.00
+ OP-2026-002  | EN TRANSITO | TUMACO         |   2352.00
+ OP-2026-003  | ADUANA      | CARTAGENA      |   3400.00
+ OP-2026-004  | RETRASADO   | TUMACO         |   1848.00
+ OP-2026-005  | EN TRANSITO | CARTAGENA      |   1890.00
+(5 rows)
+
+=== Auditoría de la regla (valores originales para reversión) ===
+ id_operacion |           regla           | origen_dest | nuevo_dest | costo_usd_original | costo_usd_nuevo | recargo_pct |  usuario  | situacion
+--------------+---------------------------+-------------+------------+--------------------+-----------------+-------------+-----------+-----------
+ OP-2026-004  | bloqueo_buenaventura_2026 | COBUN       | COTCO      |            1650.00 |         1848.00 |      0.1200 | logistica | REVERTIDO
+ OP-2026-002  | bloqueo_buenaventura_2026 | COBUN       | COTCO      |            2100.00 |         2352.00 |      0.1200 | logistica | REVERTIDO
+ OP-2026-002  | bloqueo_buenaventura_2026 | COBUN       | COTCO      |            2100.00 |         2352.00 |      0.1200 | logistica | VIGENTE
+ OP-2026-004  | bloqueo_buenaventura_2026 | COBUN       | COTCO      |            1650.00 |         1848.00 |      0.1200 | logistica | VIGENTE
+(4 rows)

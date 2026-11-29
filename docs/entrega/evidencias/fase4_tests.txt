@@ -1,0 +1,31 @@
+### python -m pytest -v  (rama hotfix/redireccion-tumaco)
+============================= test session starts =============================
+platform win32 -- Python 3.14.4, pytest-9.2.0, pluggy-1.7.0 -- .venv\Scripts\python.exe
+rootdir:
+configfile: pyproject.toml
+testpaths: tests
+plugins: platformdirs-4.14.9
+collecting ... collected 20 items
+
+tests/test_extract_transform.py::test_lee_todos_los_registros PASSED     [  5%]
+tests/test_extract_transform.py::test_null_en_texto_se_trata_como_nulo PASSED [ 10%]
+tests/test_extract_transform.py::test_separa_validos_y_rechazados PASSED [ 15%]
+tests/test_extract_transform.py::test_rechazo_acumula_motivos_con_columna PASSED [ 20%]
+tests/test_extract_transform.py::test_texto_estandarizado_a_mayusculas PASSED [ 25%]
+tests/test_extract_transform.py::test_ids_no_se_alteran PASSED           [ 30%]
+tests/test_extract_transform.py::test_tipos PASSED                       [ 35%]
+tests/test_extract_transform.py::test_columnas_de_particion PASSED       [ 40%]
+tests/test_extract_transform.py::test_ids_unicos PASSED                  [ 45%]
+tests/test_extract_transform.py::test_duplicados_van_a_cuarentena PASSED [ 50%]
+tests/test_extract_transform.py::test_no_muta_la_entrada PASSED          [ 55%]
+tests/test_load_pipeline.py::test_carga_parquet_particionado PASSED      [ 60%]
+tests/test_load_pipeline.py::test_carga_es_idempotente PASSED            [ 65%]
+tests/test_load_pipeline.py::test_pipeline_end_to_end PASSED             [ 70%]
+tests/test_load_pipeline.py::test_pipeline_con_hotfix_activo PASSED      [ 75%]
+tests/test_reglas.py::test_redirige_solo_operaciones_no_entregadas PASSED [ 80%]
+tests/test_reglas.py::test_columnas_de_auditoria PASSED                  [ 85%]
+tests/test_reglas.py::test_es_idempotente PASSED                         [ 90%]
+tests/test_reglas.py::test_regla_inactiva_no_cambia_datos PASSED         [ 95%]
+tests/test_reglas.py::test_no_muta_la_entrada PASSED                     [100%]
+
+============================= 20 passed in 2.21s ==============================
