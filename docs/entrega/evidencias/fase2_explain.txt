@@ -1,0 +1,412 @@
+
+$ docker compose exec -T postgres psql -U logistica -d logistica -v ON_ERROR_STOP=1 -f /sql/04_optimizacion.sql
+Pager usage is off.
+SET
+SET
+DROP SCHEMA
+CREATE SCHEMA
+SET
+CREATE TABLE
+INSERT 0 1000000
+ANALYZE
+
+=== 0. Volumen de partida ===
+  filas  |   desde    |   hasta    | tamano_tabla
+---------+------------+------------+--------------
+ 1000000 | 2025-01-01 | 2026-12-31 | 97 MB
+(1 row)
+
+
+=== ANTES Q1. Historial de una operación (la consulta más frecuente) ===
+                                                                QUERY PLAN
+-------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=18554.40..18555.33 rows=8 width=28) (actual time=22.464..26.956 rows=10 loops=1)
+   Buffers: shared hit=12460
+   ->  Gather Merge  (cost=18554.40..18555.33 rows=8 width=28) (actual time=22.455..26.945 rows=10 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=12460
+         ->  Sort  (cost=17554.37..17554.38 rows=4 width=28) (actual time=20.236..20.238 rows=3 loops=3)
+               Sort Key: fecha_evento DESC
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=12460
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               Worker 1:  Sort Method: quicksort  Memory: 25kB
+               ->  Parallel Seq Scan on historial_estado  (cost=0.00..17554.33 rows=4 width=28) (actual time=7.397..20.171 rows=3 loops=3)
+                     Filter: ((id_operacion)::text = 'OP-004242'::text)
+                     Rows Removed by Filter: 333330
+                     Buffers: shared hit=12346
+ Planning:
+   Buffers: shared hit=37
+ Planning Time: 0.118 ms
+ Execution Time: 26.996 ms
+(20 rows)
+
+
+=== ANTES Q2a. Eventos de agosto-2026 con filtro NO sargable (función sobre la columna) ===
+                                                                    QUERY PLAN
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=19601.42..19601.43 rows=1 width=8) (actual time=49.061..52.009 rows=1 loops=1)
+   Buffers: shared hit=12346
+   ->  Gather  (cost=19601.21..19601.42 rows=2 width=8) (actual time=48.891..51.999 rows=3 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=12346
+         ->  Partial Aggregate  (cost=18601.21..18601.22 rows=1 width=8) (actual time=46.744..46.744 rows=1 loops=3)
+               Buffers: shared hit=12346
+               ->  Parallel Seq Scan on historial_estado  (cost=0.00..18596.00 rows=2083 width=0) (actual time=35.875..46.152 rows=14171 loops=3)
+                     Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                     Rows Removed by Filter: 319162
+                     Buffers: shared hit=12346
+ Planning Time: 0.050 ms
+ Execution Time: 52.036 ms
+(14 rows)
+
+
+=== ANTES Q2b. Mismo filtro reescrito como rango sargable ===
+                                                                                 QUERY PLAN
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=19641.59..19641.60 rows=1 width=8) (actual time=23.964..26.712 rows=1 loops=1)
+   Buffers: shared hit=12346
+   ->  Gather  (cost=19641.38..19641.59 rows=2 width=8) (actual time=23.853..26.704 rows=3 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=12346
+         ->  Partial Aggregate  (cost=18641.38..18641.39 rows=1 width=8) (actual time=20.730..20.731 rows=1 loops=3)
+               Buffers: shared hit=12346
+               ->  Parallel Seq Scan on historial_estado  (cost=0.00..18596.00 rows=18151 width=0) (actual time=15.835..20.162 rows=14171 loops=3)
+                     Filter: ((fecha_evento >= '2026-08-01 00:00:00-05'::timestamp with time zone) AND (fecha_evento < '2026-09-01 00:00:00-05'::timestamp with time zone))
+                     Rows Removed by Filter: 319162
+                     Buffers: shared hit=12346
+ Planning:
+   Buffers: shared hit=3
+ Planning Time: 0.080 ms
+ Execution Time: 26.744 ms
+(16 rows)
+
+
+=== ANTES Q3. Paginación con OFFSET (página 18.001 de 50 filas) ===
+                                                                          QUERY PLAN
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=34496.53..34498.44 rows=50 width=28) (actual time=111.211..111.219 rows=50 loops=1)
+   Buffers: shared hit=13574
+   ->  Index Scan using historial_estado_pkey on historial_estado  (cost=0.42..38329.43 rows=1000000 width=28) (actual time=0.010..88.460 rows=900050 loops=1)
+         Buffers: shared hit=13574
+ Planning Time: 0.093 ms
+ Execution Time: 111.230 ms
+(6 rows)
+
+
+=== ANTES Q4. Agregado del tablero: eventos y operaciones por mes y estado ===
+                                                               QUERY PLAN
+-----------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=145013.84..170013.84 rows=1000000 width=26) (actual time=2362.301..2500.806 rows=96 loops=1)
+   Group Key: (date_trunc('month'::text, fecha_evento)), id_estado
+   Buffers: shared hit=12346, temp read=7349 written=7366
+   ->  Sort  (cost=145013.84..147513.84 rows=1000000 width=20) (actual time=2360.857..2422.311 rows=1000000 loops=1)
+         Sort Key: (date_trunc('month'::text, fecha_evento)), id_estado, id_operacion
+         Sort Method: external merge  Disk: 29432kB
+         Buffers: shared hit=12346, temp read=7349 written=7366
+         ->  Seq Scan on historial_estado  (cost=0.00..24846.00 rows=1000000 width=20) (actual time=4.596..183.288 rows=1000000 loops=1)
+               Buffers: shared hit=12346
+ Planning:
+   Buffers: shared hit=8
+ Planning Time: 0.075 ms
+ JIT:
+   Functions: 7
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 0.291 ms, Inlining 0.000 ms, Optimization 0.362 ms, Emission 4.255 ms, Total 4.908 ms
+ Execution Time: 2520.661 ms
+(17 rows)
+
+CREATE INDEX
+CREATE INDEX
+ANALYZE
+
+=== Tamaño: BRIN vs. un B-tree equivalente sobre fecha_evento ===
+CREATE INDEX
+         indice          | tamano
+-------------------------+--------
+ ix_hist_operacion_fecha | 39 MB
+ historial_estado_pkey   | 21 MB
+ ix_tmp_fecha_btree      | 21 MB
+ ix_hist_fecha_brin      | 32 kB
+(4 rows)
+
+DROP INDEX
+
+=== DESPUÉS Q1. Historial de una operación (índice compuesto) ===
+                                                                  QUERY PLAN
+----------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=43.94..43.96 rows=10 width=28) (actual time=0.089..0.091 rows=10 loops=1)
+   Buffers: shared hit=10 read=3
+   ->  Sort  (cost=43.94..43.96 rows=10 width=28) (actual time=0.087..0.088 rows=10 loops=1)
+         Sort Key: fecha_evento DESC
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=10 read=3
+         ->  Bitmap Heap Scan on historial_estado  (cost=4.50..43.77 rows=10 width=28) (actual time=0.052..0.075 rows=10 loops=1)
+               Recheck Cond: ((id_operacion)::text = 'OP-004242'::text)
+               Heap Blocks: exact=10
+               Buffers: shared hit=10 read=3
+               ->  Bitmap Index Scan on ix_hist_operacion_fecha  (cost=0.00..4.50 rows=10 width=0) (actual time=0.043..0.044 rows=10 loops=1)
+                     Index Cond: ((id_operacion)::text = 'OP-004242'::text)
+                     Buffers: shared read=3
+ Planning:
+   Buffers: shared hit=24 read=1
+ Planning Time: 0.361 ms
+ Execution Time: 0.123 ms
+(17 rows)
+
+
+=== DESPUÉS Q2a. NO sargable: el índice existe pero NO se puede usar ===
+                                                                    QUERY PLAN
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=19601.42..19601.43 rows=1 width=8) (actual time=53.720..57.385 rows=1 loops=1)
+   Buffers: shared hit=12346
+   ->  Gather  (cost=19601.21..19601.42 rows=2 width=8) (actual time=53.603..57.377 rows=3 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=12346
+         ->  Partial Aggregate  (cost=18601.21..18601.22 rows=1 width=8) (actual time=43.857..43.859 rows=1 loops=3)
+               Buffers: shared hit=12346
+               ->  Parallel Seq Scan on historial_estado  (cost=0.00..18596.00 rows=2083 width=0) (actual time=33.566..43.296 rows=14171 loops=3)
+                     Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                     Rows Removed by Filter: 319162
+                     Buffers: shared hit=12346
+ Planning Time: 0.055 ms
+ Execution Time: 57.448 ms
+(14 rows)
+
+
+=== DESPUÉS Q2b. Sargable: usa el BRIN ===
+                                                                                QUERY PLAN
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=13139.85..13139.86 rows=1 width=8) (actual time=5.075..5.077 rows=1 loops=1)
+   Buffers: shared hit=550
+   ->  Bitmap Heap Scan on historial_estado  (cost=26.78..13033.40 rows=42580 width=0) (actual time=0.105..3.588 rows=42514 loops=1)
+         Recheck Cond: ((fecha_evento >= '2026-08-01 00:00:00-05'::timestamp with time zone) AND (fecha_evento < '2026-09-01 00:00:00-05'::timestamp with time zone))
+         Rows Removed by Index Recheck: 1550
+         Heap Blocks: lossy=544
+         Buffers: shared hit=550
+         ->  Bitmap Index Scan on ix_hist_fecha_brin  (cost=0.00..16.14 rows=44041 width=0) (actual time=0.052..0.052 rows=5440 loops=1)
+               Index Cond: ((fecha_evento >= '2026-08-01 00:00:00-05'::timestamp with time zone) AND (fecha_evento < '2026-09-01 00:00:00-05'::timestamp with time zone))
+               Buffers: shared hit=6
+ Planning:
+   Buffers: shared hit=4
+ Planning Time: 0.140 ms
+ Execution Time: 5.106 ms
+(14 rows)
+
+
+=== DESPUÉS Q3. Paginación keyset (seek): continúa desde el último id visto ===
+                                                                      QUERY PLAN
+-------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..2.47 rows=50 width=28) (actual time=0.055..0.065 rows=50 loops=1)
+   Buffers: shared hit=8
+   ->  Index Scan using historial_estado_pkey on historial_estado  (cost=0.42..4063.77 rows=99448 width=28) (actual time=0.054..0.061 rows=50 loops=1)
+         Index Cond: (id_historial > 900000)
+         Buffers: shared hit=8
+ Planning:
+   Buffers: shared hit=3
+ Planning Time: 0.084 ms
+ Execution Time: 0.075 ms
+(9 rows)
+
+SELECT 96
+CREATE INDEX
+ANALYZE
+
+=== DESPUÉS Q4. Tablero leído desde la vista materializada ===
+                                                      QUERY PLAN
+----------------------------------------------------------------------------------------------------------------------
+ Seq Scan on mv_resumen_estado_mensual  (cost=0.00..2.20 rows=48 width=26) (actual time=0.010..0.013 rows=48 loops=1)
+   Filter: (mes >= '2026-01-01 00:00:00-05'::timestamp with time zone)
+   Rows Removed by Filter: 48
+   Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=14 read=1
+ Planning Time: 0.139 ms
+ Execution Time: 0.024 ms
+(8 rows)
+
+
+=== Refresco sin bloquear lectores (tras cada carga del pipeline) ===
+Timing is on.
+REFRESH MATERIALIZED VIEW
+Time: 2121.597 ms (00:02.122)
+Timing is off.
+CREATE TABLE
+DO
+CREATE INDEX
+CREATE INDEX
+INSERT 0 1000000
+ANALYZE
+
+=== PARTICIONADO Q2b. Rango sargable: partition pruning (solo se lee agosto-2026) ===
+                                                                           QUERY PLAN
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=1268.97..1268.98 rows=1 width=8) (actual time=4.715..4.716 rows=1 loops=1)
+   Buffers: shared hit=525
+   ->  Seq Scan on historial_estado_p2026_08 historial_estado_part  (cost=0.00..1162.71 rows=42505 width=0) (actual time=0.005..3.335 rows=42514 loops=1)
+         Filter: ((fecha_evento >= '2026-08-01 00:00:00-05'::timestamp with time zone) AND (fecha_evento < '2026-09-01 00:00:00-05'::timestamp with time zone))
+         Buffers: shared hit=525
+ Planning:
+   Buffers: shared hit=158 read=13 dirtied=1
+ Planning Time: 0.411 ms
+ Execution Time: 4.735 ms
+(9 rows)
+
+
+=== PARTICIONADO Q2a. NO sargable: sin pruning, recorre las 24 particiones ===
+                                                                                     QUERY PLAN
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=22189.43..22189.44 rows=1 width=8) (actual time=69.340..73.249 rows=1 loops=1)
+   Buffers: shared hit=8645 read=3705 written=2604
+   ->  Gather  (cost=22189.21..22189.42 rows=2 width=8) (actual time=68.983..73.232 rows=3 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=8645 read=3705 written=2604
+         ->  Partial Aggregate  (cost=21189.21..21189.22 rows=1 width=8) (actual time=54.244..54.258 rows=1 loops=3)
+               Buffers: shared hit=8645 read=3705 written=2604
+               ->  Parallel Append  (cost=0.00..21183.98 rows=2091 width=0) (actual time=50.285..53.696 rows=14171 loops=3)
+                     Buffers: shared hit=8645 read=3705 written=2604
+                     ->  Parallel Seq Scan on historial_estado_p2025_08 historial_estado_part_8  (cost=0.00..900.13 rows=125 width=0) (actual time=5.970..5.971 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 42515
+                           Buffers: shared hit=409 read=116
+                     ->  Parallel Seq Scan on historial_estado_p2025_10 historial_estado_part_10  (cost=0.00..900.13 rows=125 width=0) (actual time=5.764..5.764 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 42515
+                           Buffers: shared hit=525
+                     ->  Parallel Seq Scan on historial_estado_p2026_05 historial_estado_part_17  (cost=0.00..900.13 rows=125 width=0) (actual time=6.601..6.602 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 42515
+                           Buffers: shared hit=525
+                     ->  Parallel Seq Scan on historial_estado_p2026_07 historial_estado_part_19  (cost=0.00..900.13 rows=125 width=0) (actual time=6.291..6.291 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 42515
+                           Buffers: shared hit=525
+                     ->  Parallel Seq Scan on historial_estado_p2025_01 historial_estado_part_1  (cost=0.00..900.12 rows=125 width=0) (actual time=8.144..8.145 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 42514
+                           Buffers: shared read=525 written=206
+                     ->  Parallel Seq Scan on historial_estado_p2025_03 historial_estado_part_3  (cost=0.00..900.12 rows=125 width=0) (actual time=9.444..9.444 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 42514
+                           Buffers: shared read=525 written=349
+                     ->  Parallel Seq Scan on historial_estado_p2025_05 historial_estado_part_5  (cost=0.00..900.12 rows=125 width=0) (actual time=9.526..9.526 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 42514
+                           Buffers: shared read=525 written=519
+                     ->  Parallel Seq Scan on historial_estado_p2025_07 historial_estado_part_7  (cost=0.00..900.12 rows=125 width=0) (actual time=9.845..9.846 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 42514
+                           Buffers: shared hit=1 read=524 written=520
+                     ->  Parallel Seq Scan on historial_estado_p2025_12 historial_estado_part_12  (cost=0.00..900.12 rows=125 width=0) (actual time=5.320..5.322 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 42514
+                           Buffers: shared hit=525
+                     ->  Parallel Seq Scan on historial_estado_p2026_01 historial_estado_part_13  (cost=0.00..900.12 rows=125 width=0) (actual time=5.564..5.564 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 42514
+                           Buffers: shared hit=525
+                     ->  Parallel Seq Scan on historial_estado_p2026_03 historial_estado_part_15  (cost=0.00..900.12 rows=125 width=0) (actual time=5.324..5.325 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 42514
+                           Buffers: shared hit=525
+                     ->  Parallel Seq Scan on historial_estado_p2026_08 historial_estado_part_20  (cost=0.00..900.12 rows=125 width=0) (actual time=0.011..2.625 rows=14171 loops=3)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Buffers: shared hit=525
+                     ->  Parallel Seq Scan on historial_estado_p2026_10 historial_estado_part_22  (cost=0.00..900.12 rows=125 width=0) (actual time=3.313..3.313 rows=0 loops=2)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 21257
+                           Buffers: shared hit=525
+                     ->  Parallel Seq Scan on historial_estado_p2026_12 historial_estado_part_24  (cost=0.00..876.05 rows=122 width=0) (actual time=6.428..6.428 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 41372
+                           Buffers: shared hit=511
+                     ->  Parallel Seq Scan on historial_estado_p2025_04 historial_estado_part_4  (cost=0.00..871.03 rows=121 width=0) (actual time=7.217..7.217 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 41143
+                           Buffers: shared hit=1 read=507 written=504
+                     ->  Parallel Seq Scan on historial_estado_p2025_06 historial_estado_part_6  (cost=0.00..871.03 rows=121 width=0) (actual time=10.360..10.360 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 41143
+                           Buffers: shared read=508 written=506
+                     ->  Parallel Seq Scan on historial_estado_p2025_11 historial_estado_part_11  (cost=0.00..871.03 rows=121 width=0) (actual time=4.760..4.760 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 41143
+                           Buffers: shared hit=508
+                     ->  Parallel Seq Scan on historial_estado_p2026_04 historial_estado_part_16  (cost=0.00..871.03 rows=121 width=0) (actual time=5.242..5.242 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 41143
+                           Buffers: shared hit=508
+                     ->  Parallel Seq Scan on historial_estado_p2026_09 historial_estado_part_21  (cost=0.00..871.03 rows=121 width=0) (actual time=5.029..5.029 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 41143
+                           Buffers: shared hit=508
+                     ->  Parallel Seq Scan on historial_estado_p2026_11 historial_estado_part_23  (cost=0.00..871.03 rows=121 width=0) (actual time=5.178..5.178 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 41143
+                           Buffers: shared hit=508
+                     ->  Parallel Seq Scan on historial_estado_p2025_09 historial_estado_part_9  (cost=0.00..871.02 rows=121 width=0) (actual time=5.476..5.477 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 41142
+                           Buffers: shared hit=508
+                     ->  Parallel Seq Scan on historial_estado_p2026_06 historial_estado_part_18  (cost=0.00..871.02 rows=121 width=0) (actual time=4.627..4.627 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 41142
+                           Buffers: shared hit=508
+                     ->  Parallel Seq Scan on historial_estado_p2025_02 historial_estado_part_2  (cost=0.00..813.82 rows=113 width=0) (actual time=6.987..6.988 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 38400
+                           Buffers: shared read=475
+                     ->  Parallel Seq Scan on historial_estado_p2026_02 historial_estado_part_14  (cost=0.00..813.82 rows=113 width=0) (actual time=5.034..5.034 rows=0 loops=1)
+                           Filter: (date_trunc('month'::text, fecha_evento) = '2026-08-01 00:00:00-05'::timestamp with time zone)
+                           Rows Removed by Filter: 38400
+                           Buffers: shared hit=475
+ Planning:
+   Buffers: shared hit=841 read=17
+ Planning Time: 1.649 ms
+ Execution Time: 73.298 ms
+(109 rows)
+
+
+=== PARTICIONADO Q1 con ventana de fechas: pruning + índice compuesto local ===
+                                                                                                       QUERY PLAN
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.99..25.07 rows=3 width=28) (actual time=0.015..0.034 rows=2 loops=1)
+   Buffers: shared hit=9
+   ->  Append  (cost=0.99..25.07 rows=3 width=28) (actual time=0.014..0.033 rows=2 loops=1)
+         Buffers: shared hit=9
+         ->  Index Scan using historial_estado_p2026_12_id_operacion_fecha_evento_idx on historial_estado_p2026_12 historial_estado_part_3  (cost=0.29..8.31 rows=1 width=28) (actual time=0.013..0.014 rows=1 loops=1)
+               Index Cond: (((id_operacion)::text = 'OP-004242'::text) AND (fecha_evento >= '2026-10-01 00:00:00-05'::timestamp with time zone))
+               Buffers: shared hit=3
+         ->  Index Scan using historial_estado_p2026_11_id_operacion_fecha_evento_idx on historial_estado_p2026_11 historial_estado_part_2  (cost=0.41..8.43 rows=1 width=28) (actual time=0.008..0.008 rows=0 loops=1)
+               Index Cond: (((id_operacion)::text = 'OP-004242'::text) AND (fecha_evento >= '2026-10-01 00:00:00-05'::timestamp with time zone))
+               Buffers: shared hit=3
+         ->  Index Scan using historial_estado_p2026_10_id_operacion_fecha_evento_idx on historial_estado_p2026_10 historial_estado_part_1  (cost=0.29..8.31 rows=1 width=28) (actual time=0.009..0.009 rows=1 loops=1)
+               Index Cond: (((id_operacion)::text = 'OP-004242'::text) AND (fecha_evento >= '2026-10-01 00:00:00-05'::timestamp with time zone))
+               Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=30
+ Planning Time: 0.220 ms
+ Execution Time: 0.049 ms
+(17 rows)
+
+ALTER TABLE
+VACUUM
+
+=== Estado de mantenimiento ===
+      tabla       | filas_vivas | filas_muertas | vacuum_hecho | analyze_hecho
+------------------+-------------+---------------+--------------+---------------
+ historial_estado |     1000000 |             0 | t            | t
+(1 row)
+
+ALTER TABLE
+
+=== Archivado: enero-2025 ya no forma parte de la tabla caliente ===
+ filas_tabla_caliente | filas_mes_desacoplado
+----------------------+-----------------------
+               957486 |                 42514
+(1 row)

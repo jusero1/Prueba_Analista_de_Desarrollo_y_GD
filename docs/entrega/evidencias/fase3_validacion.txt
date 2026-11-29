@@ -1,0 +1,178 @@
+# Fase 3 - Evidencia de validación del reporte (salida real; la clave de PostgreSQL se reemplaza por ***)
+# Base: PostgreSQL 16 (Docker) con sql/01-03 + sql/05_vista_reporte.sql, SIN redirección a Tumaco (por eso no se usa --hotfix)
+
+### 1) Prueba del filtro: python tareas.py reporte-pdf --estados ADUANA  (2026-11-29 17:30)
+Maven no instalado: se usa Docker (maven:3.9-eclipse-temurin-17)
+
+$ docker run --rm --add-host=host.docker.internal:host-gateway -v <repo>:/work -v roldan-m2:/root/.m2 -w /work/scripts/validar_jrxml maven:3.9-eclipse-temurin-17 mvn -q -B compile exec:java -Dexec.mainClass=validador.GenerarPdf -Dexec.args='/work/reports/costos_operacion_maritima.jrxml' '/work/entregables/reporte_costos_maritimos.pdf' jdbc:postgresql://host.docker.internal:5432/logistica logistica '***' 'ADUANA'
+Texto del reporte: /work/entregables/reporte_costos_maritimos.txt
+PDF generado: /work/entregables/reporte_costos_maritimos.pdf (1 pagina/s), filtro=[ADUANA]
+
+$ C:\Python314\python.exe scripts/verificar_reporte.py entregables/reporte_costos_maritimos.txt --estados ADUANA
+Filtro: ['ADUANA'] | hotfix: False
+  [OK] Aparece el puerto HOUSTON
+  [OK] HOUSTON: TOTAL_COSTO = 3,400.00
+  [OK] HOUSTON: promedio peso_kg = 12,000.75
+  [OK] No se imprime 'null' (típico de un total en encabezado sin evaluationTime=Group)
+  [OK] Bloque HOUSTON sin cifras ajenas
+  [OK] Bloque HOUSTON sin cifras ajenas
+  [OK] MANZANILLO NO aparece (ninguna operación suya cumple el filtro)
+  [OK] ROTTERDAM NO aparece (ninguna operación suya cumple el filtro)
+  [OK] SHANGHAI NO aparece (ninguna operación suya cumple el filtro)
+  [OK] El estado EN TRANSITO NO aparece en el reporte
+  [OK] El estado ENTREGADO NO aparece en el reporte
+  [OK] El estado RETRASADO NO aparece en el reporte
+
+Resultado: CORRECTO
+
+--- Texto impreso por el reporte (entregables/reporte_costos_maritimos.txt) ---
+Indicadores de Costos de Operación Marítima
+Roldán Logistics · Costo y peso por puerto de origen y estado de la operación
+Filtro aplicado (estado): ADUANA
+Fecha de generación:
+29/11/2026 22:30
+Operación
+Contenedor
+Tipo de carga
+Fecha arribo
+Transportista
+Peso (kg)
+Costo (USD)
+Puerto de origen:
+HOUSTON
+1 operación
+Estado: ADUANA
+OP-2026-003
+CMAU4567890
+PELIGROSO (QUIMICOS)
+22/08/2026
+LOGISTICA DEL PACIFICO S.A.
+12,000.75 kg
+$ 3,400.00
+Subtotal ADUANA (1)
+Promedio peso / Costo:
+12,000.75 kg
+$ 3,400.00
+Total puerto HOUSTON
+Promedio peso / Total costo:
+12,000.75 kg
+$ 3,400.00
+Total general (1 operación)
+Promedio peso / Total costo:
+12,000.75 kg
+$ 3,400.00
+El promedio general se calcula sobre todas las operaciones del filtro (no es un promedio de promedios por puerto). Montos en dólares estadounidenses.
+Indicadores de Costos de Operación Marítima · Fuente: vw_reporte_costos_maritimos (PostgreSQL)
+Página 1 de
+1
+
+
+### 2) Filtro por defecto: python tareas.py reporte-pdf  (2026-11-29 17:30)
+Maven no instalado: se usa Docker (maven:3.9-eclipse-temurin-17)
+
+$ docker run --rm --add-host=host.docker.internal:host-gateway -v <repo>:/work -v roldan-m2:/root/.m2 -w /work/scripts/validar_jrxml maven:3.9-eclipse-temurin-17 mvn -q -B compile exec:java -Dexec.mainClass=validador.GenerarPdf -Dexec.args='/work/reports/costos_operacion_maritima.jrxml' '/work/entregables/reporte_costos_maritimos.pdf' jdbc:postgresql://host.docker.internal:5432/logistica logistica '***' 'EN TRANSITO,ADUANA'
+Texto del reporte: /work/entregables/reporte_costos_maritimos.txt
+PDF generado: /work/entregables/reporte_costos_maritimos.pdf (1 pagina/s), filtro=[EN TRANSITO, ADUANA]
+
+$ C:\Python314\python.exe scripts/verificar_reporte.py entregables/reporte_costos_maritimos.txt --estados EN TRANSITO,ADUANA
+Filtro: ['ADUANA', 'EN TRANSITO'] | hotfix: False
+  [OK] Aparece el puerto HOUSTON
+  [OK] HOUSTON: TOTAL_COSTO = 3,400.00
+  [OK] HOUSTON: promedio peso_kg = 12,000.75
+  [OK] Aparece el puerto MANZANILLO
+  [OK] MANZANILLO: TOTAL_COSTO = 1,890.00
+  [OK] MANZANILLO: promedio peso_kg = 19,500.00
+  [OK] Aparece el puerto SHANGHAI
+  [OK] SHANGHAI: TOTAL_COSTO = 2,100.00
+  [OK] SHANGHAI: promedio peso_kg = 18,200.00
+  [OK] No se imprime 'null' (típico de un total en encabezado sin evaluationTime=Group)
+  [OK] Bloque HOUSTON sin cifras ajenas
+  [OK] Bloque HOUSTON sin cifras ajenas
+  [OK] Bloque MANZANILLO sin cifras ajenas
+  [OK] Bloque MANZANILLO sin cifras ajenas
+  [OK] Bloque SHANGHAI sin cifras ajenas
+  [OK] Bloque SHANGHAI sin cifras ajenas
+  [OK] ROTTERDAM NO aparece (ninguna operación suya cumple el filtro)
+  [OK] El estado ENTREGADO NO aparece en el reporte
+  [OK] El estado RETRASADO NO aparece en el reporte
+
+Resultado: CORRECTO
+
+--- Texto impreso por el reporte (entregables/reporte_costos_maritimos.txt) ---
+Indicadores de Costos de Operación Marítima
+Roldán Logistics · Costo y peso por puerto de origen y estado de la operación
+Filtro aplicado (estado): EN TRANSITO, ADUANA
+Fecha de generación:
+29/11/2026 22:30
+Operación
+Contenedor
+Tipo de carga
+Fecha arribo
+Transportista
+Peso (kg)
+Costo (USD)
+Puerto de origen:
+HOUSTON
+1 operación
+Estado: ADUANA
+OP-2026-003
+CMAU4567890
+PELIGROSO (QUIMICOS)
+22/08/2026
+LOGISTICA DEL PACIFICO S.A.
+12,000.75 kg
+$ 3,400.00
+Subtotal ADUANA (1)
+Promedio peso / Costo:
+12,000.75 kg
+$ 3,400.00
+Total puerto HOUSTON
+Promedio peso / Total costo:
+12,000.75 kg
+$ 3,400.00
+Puerto de origen:
+MANZANILLO
+1 operación
+Estado: EN TRANSITO
+OP-2026-005
+HPLU5554443
+CARGA GENERAL
+25/08/2026
+TRANSPORTES ROLDAN EXPRESS
+19,500.00 kg
+$ 1,890.00
+Subtotal EN TRANSITO (1)
+Promedio peso / Costo:
+19,500.00 kg
+$ 1,890.00
+Total puerto MANZANILLO
+Promedio peso / Total costo:
+19,500.00 kg
+$ 1,890.00
+Puerto de origen:
+SHANGHAI
+1 operación
+Estado: EN TRANSITO
+OP-2026-002
+MSCU1234567
+CARGA GENERAL
+18/08/2026
+TRANSPORTES ROLDAN EXPRESS
+18,200.00 kg
+$ 2,100.00
+Subtotal EN TRANSITO (1)
+Promedio peso / Costo:
+18,200.00 kg
+$ 2,100.00
+Total puerto SHANGHAI
+Promedio peso / Total costo:
+18,200.00 kg
+$ 2,100.00
+Total general (3 operaciones)
+Promedio peso / Total costo:
+16,566.92 kg
+$ 7,390.00
+El promedio general se calcula sobre todas las operaciones del filtro (no es un promedio de promedios por puerto). Montos en dólares estadounidenses.
+Indicadores de Costos de Operación Marítima · Fuente: vw_reporte_costos_maritimos (PostgreSQL)
+Página 1 de
+1

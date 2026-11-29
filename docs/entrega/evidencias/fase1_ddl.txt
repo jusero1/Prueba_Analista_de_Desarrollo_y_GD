@@ -1,0 +1,149 @@
+### Ejecución 1 (BD limpia) - 2026-11-29 14:16
+
+$ docker compose exec -T postgres psql -U logistica -d logistica -v ON_ERROR_STOP=1 -f /sql/01_ddl.sql -f /sql/02_datos.sql
+SET
+SET
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE TABLE
+CREATE INDEX
+COMMENT
+COMMENT
+COMMENT
+SET
+SET
+BEGIN
+CREATE TABLE
+INSERT 0 5
+INSERT 0 4
+INSERT 0 7
+INSERT 0 2
+INSERT 0 3
+INSERT 0 2
+INSERT 0 3
+INSERT 0 5
+INSERT 0 5
+INSERT 0 5
+DO
+COMMIT
+
+=== Conteo por tabla tras la carga ===
+      tabla       | filas
+------------------+-------
+ transportista    |     2
+ puerto           |     7
+ tipo_carga       |     3
+ estado_operacion |     4
+ coordinador      |     2
+ bodega           |     3
+ contenedor       |     5
+ operacion        |     5
+ historial_estado |     5
+(9 rows)
+
+=== Operaciones (reconstruidas con JOIN: el CSV plano sale de nuevo sin redundancia guardada) ===
+ id_operacion | puerto_origen | puerto_destino | estado_actual |        transportista        | peso_kg  | costo_usd
+--------------+---------------+----------------+---------------+-----------------------------+----------+-----------
+ OP-2026-001  | ROTTERDAM     | BUENAVENTURA   | ENTREGADO     | LOGISTICA DEL PACIFICO S.A. | 24500.50 |   1500.00
+ OP-2026-002  | SHANGHAI      | BUENAVENTURA   | EN TRANSITO   | TRANSPORTES ROLDAN EXPRESS  | 18200.00 |   2100.00
+ OP-2026-003  | HOUSTON       | CARTAGENA      | ADUANA        | LOGISTICA DEL PACIFICO S.A. | 12000.75 |   3400.00
+ OP-2026-004  | ROTTERDAM     | BUENAVENTURA   | RETRASADO     | LOGISTICA DEL PACIFICO S.A. | 26000.00 |   1650.00
+ OP-2026-005  | MANZANILLO    | CARTAGENA      | EN TRANSITO   | TRANSPORTES ROLDAN EXPRESS  | 19500.00 |   1890.00
+(5 rows)
+
+=== Prueba negativa: la BD rechaza OP-2026-006 aunque alguien salte la ETL ===
+SET
+psql:/sql/02_datos.sql:173: NOTICE:  OP-2026-006 rechazada (FK): insert or update on table "operacion" violates foreign key constraint "operacion_id_transportista_fkey"
+psql:/sql/02_datos.sql:173: NOTICE:  OP-2026-006 rechazada (CHECK): new row for relation "operacion" violates check constraint "ck_operacion_peso_positivo"
+DO
+SET
+EXIT=0
+
+### Ejecución 2 (re-ejecución: debe terminar sin error y sin duplicar)
+
+$ docker compose exec -T postgres psql -U logistica -d logistica -v ON_ERROR_STOP=1 -f /sql/01_ddl.sql -f /sql/02_datos.sql
+SET
+SET
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE TABLE
+CREATE INDEX
+COMMENT
+COMMENT
+COMMENT
+SET
+SET
+BEGIN
+CREATE TABLE
+INSERT 0 5
+INSERT 0 0
+INSERT 0 0
+INSERT 0 0
+INSERT 0 0
+INSERT 0 0
+INSERT 0 0
+INSERT 0 0
+INSERT 0 0
+INSERT 0 0
+DO
+COMMIT
+
+=== Conteo por tabla tras la carga ===
+      tabla       | filas
+------------------+-------
+ transportista    |     2
+ puerto           |     7
+ tipo_carga       |     3
+ estado_operacion |     4
+ coordinador      |     2
+ bodega           |     3
+ contenedor       |     5
+ operacion        |     5
+ historial_estado |     5
+(9 rows)
+
+=== Operaciones (reconstruidas con JOIN: el CSV plano sale de nuevo sin redundancia guardada) ===
+ id_operacion | puerto_origen | puerto_destino | estado_actual |        transportista        | peso_kg  | costo_usd
+--------------+---------------+----------------+---------------+-----------------------------+----------+-----------
+ OP-2026-001  | ROTTERDAM     | BUENAVENTURA   | ENTREGADO     | LOGISTICA DEL PACIFICO S.A. | 24500.50 |   1500.00
+ OP-2026-002  | SHANGHAI      | BUENAVENTURA   | EN TRANSITO   | TRANSPORTES ROLDAN EXPRESS  | 18200.00 |   2100.00
+ OP-2026-003  | HOUSTON       | CARTAGENA      | ADUANA        | LOGISTICA DEL PACIFICO S.A. | 12000.75 |   3400.00
+ OP-2026-004  | ROTTERDAM     | BUENAVENTURA   | RETRASADO     | LOGISTICA DEL PACIFICO S.A. | 26000.00 |   1650.00
+ OP-2026-005  | MANZANILLO    | CARTAGENA      | EN TRANSITO   | TRANSPORTES ROLDAN EXPRESS  | 19500.00 |   1890.00
+(5 rows)
+
+=== Prueba negativa: la BD rechaza OP-2026-006 aunque alguien salte la ETL ===
+SET
+psql:/sql/02_datos.sql:173: NOTICE:  OP-2026-006 rechazada (FK): insert or update on table "operacion" violates foreign key constraint "operacion_id_transportista_fkey"
+psql:/sql/02_datos.sql:173: NOTICE:  OP-2026-006 rechazada (CHECK): new row for relation "operacion" violates check constraint "ck_operacion_peso_positivo"
+DO
+SET
+EXIT=0

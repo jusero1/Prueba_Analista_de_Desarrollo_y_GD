@@ -1,0 +1,380 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Indicadores de Costos de Operación Marítima (Fase 3)
+  Formato JRXML 6.x (esquema XSD clásico). Validado con JasperReports 6.21: python tareas.py jrxml
+  Fuente: vista vw_reporte_costos_maritimos (sql/05_vista_reporte.sql), PostgreSQL.
+
+  Puntos clave para defender:
+  - Filtro con $X{IN, estado_actual, EstadoFiltro}: consulta parametrizada (sin $P!{}, sin inyección SQL).
+  - ORDER BY puerto_origen, estado_actual: los grupos son cortes de control; sin orden se fragmentan.
+  - TOTAL_COSTO y PROMEDIO_PESO: resetType="Group" resetGroup="grp_puerto_origen" (un valor por puerto).
+  - Totales generales con variables aparte (resetType="Report"): el promedio general es el promedio de
+    todas las filas, no el promedio de los promedios por puerto.
+  - El input control (desplegable) NO vive aquí: se crea en JasperReports Server y se liga a EstadoFiltro.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="costos_operacion_maritima" language="java"
+              pageWidth="842" pageHeight="595" orientation="Landscape" columnWidth="782"
+              leftMargin="30" rightMargin="30" topMargin="25" bottomMargin="25"
+              whenNoDataType="NoDataSection">
+	<property name="net.sf.jasperreports.export.pdf.metadata.title" value="Indicadores de Costos de Operación Marítima"/>
+
+	<!-- ============================ Estilos reutilizables ============================ -->
+	<style name="Base" isDefault="true" fontName="SansSerif" fontSize="8" forecolor="#222222"/>
+	<style name="Titulo" style="Base" fontSize="18" isBold="true" pdfFontName="Helvetica-Bold" forecolor="#1F3A5F"/>
+	<style name="Subtitulo" style="Base" fontSize="9" forecolor="#555555"/>
+	<style name="EncabezadoColumna" style="Base" mode="Opaque" backcolor="#1F3A5F" forecolor="#FFFFFF"
+	       isBold="true" pdfFontName="Helvetica-Bold" vTextAlign="Middle">
+		<box leftPadding="4" rightPadding="4"/>
+	</style>
+	<style name="GrupoPuerto" style="Base" mode="Opaque" backcolor="#D6E0EC" forecolor="#1F3A5F" fontSize="10"
+	       isBold="true" pdfFontName="Helvetica-Bold" vTextAlign="Middle">
+		<box leftPadding="4" rightPadding="4"/>
+	</style>
+	<style name="GrupoEstado" style="Base" fontSize="9" isBold="true" pdfFontName="Helvetica-Bold" forecolor="#1F3A5F" vTextAlign="Middle">
+		<box leftPadding="14" rightPadding="4"/>
+	</style>
+	<style name="Detalle" style="Base" vTextAlign="Middle">
+		<box leftPadding="4" rightPadding="4"/>
+		<conditionalStyle>
+			<conditionExpression><![CDATA[Boolean.valueOf($V{REPORT_COUNT}.intValue() % 2 == 0)]]></conditionExpression>
+			<style mode="Opaque" backcolor="#F2F5F9"/>
+		</conditionalStyle>
+	</style>
+	<style name="Subtotal" style="Base" isItalic="true" pdfFontName="Helvetica-Oblique" forecolor="#1F3A5F" vTextAlign="Middle">
+		<box leftPadding="4" rightPadding="4">
+			<topPen lineWidth="0.5" lineColor="#9FB3C8"/>
+		</box>
+	</style>
+	<style name="TotalPuerto" style="Base" mode="Opaque" backcolor="#E8EEF5" isBold="true" pdfFontName="Helvetica-Bold"
+	       forecolor="#1F3A5F" vTextAlign="Middle">
+		<box leftPadding="4" rightPadding="4">
+			<topPen lineWidth="1.0" lineColor="#1F3A5F"/>
+		</box>
+	</style>
+	<style name="TotalGeneral" style="Base" mode="Opaque" backcolor="#1F3A5F" forecolor="#FFFFFF" fontSize="10"
+	       isBold="true" pdfFontName="Helvetica-Bold" vTextAlign="Middle">
+		<box leftPadding="4" rightPadding="4"/>
+	</style>
+	<style name="Nota" style="Base" fontSize="7" isItalic="true" pdfFontName="Helvetica-Oblique" forecolor="#666666"/>
+
+	<!-- ============================ Parámetro del usuario ============================ -->
+	<!-- Collection (no String): $X{IN} necesita una lista para la multiselección.
+	     El valor por defecto evita que una colección nula/vacía devuelva TODOS los estados. -->
+	<parameter name="EstadoFiltro" class="java.util.Collection" nestedType="java.lang.String" isForPrompting="true">
+		<parameterDescription><![CDATA[Estados a incluir (input control multiselección en JasperReports Server: EN TRANSITO, ADUANA; obligatorio; por defecto ambos)]]></parameterDescription>
+		<defaultValueExpression><![CDATA[java.util.Arrays.asList("EN TRANSITO", "ADUANA")]]></defaultValueExpression>
+	</parameter>
+
+	<queryString language="SQL">
+		<![CDATA[SELECT puerto_origen,
+       estado_actual,
+       id_operacion,
+       contenedor_num,
+       tipo_carga,
+       peso_kg,
+       costo_usd,
+       fecha_arribo,
+       nombre_transportista
+FROM vw_reporte_costos_maritimos
+WHERE $X{IN, estado_actual, EstadoFiltro}
+ORDER BY puerto_origen, estado_actual, id_operacion]]>
+	</queryString>
+
+	<!-- Los nombres coinciden exactamente con los alias de la vista -->
+	<field name="puerto_origen" class="java.lang.String"/>
+	<field name="estado_actual" class="java.lang.String"/>
+	<field name="id_operacion" class="java.lang.String"/>
+	<field name="contenedor_num" class="java.lang.String"/>
+	<field name="tipo_carga" class="java.lang.String"/>
+	<field name="peso_kg" class="java.math.BigDecimal"/>
+	<field name="costo_usd" class="java.math.BigDecimal"/>
+	<field name="fecha_arribo" class="java.util.Date"/>
+	<field name="nombre_transportista" class="java.lang.String"/>
+
+	<!-- ============================ Variables ============================ -->
+	<!-- Subtotales por estado (grupo interno) -->
+	<variable name="TOTAL_COSTO_ESTADO" class="java.math.BigDecimal" resetType="Group" resetGroup="grp_estado" calculation="Sum">
+		<variableExpression><![CDATA[$F{costo_usd}]]></variableExpression>
+	</variable>
+	<variable name="PROMEDIO_PESO_ESTADO" class="java.math.BigDecimal" resetType="Group" resetGroup="grp_estado" calculation="Average">
+		<variableExpression><![CDATA[$F{peso_kg}]]></variableExpression>
+	</variable>
+	<variable name="CANT_OPERACIONES_ESTADO" class="java.lang.Integer" resetType="Group" resetGroup="grp_estado" calculation="Count">
+		<variableExpression><![CDATA[$F{id_operacion}]]></variableExpression>
+	</variable>
+	<!-- Totales generales (summary): variables propias con reinicio por reporte -->
+	<variable name="TOTAL_COSTO_GENERAL" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{costo_usd}]]></variableExpression>
+	</variable>
+	<variable name="PROMEDIO_PESO_GENERAL" class="java.math.BigDecimal" calculation="Average">
+		<variableExpression><![CDATA[$F{peso_kg}]]></variableExpression>
+	</variable>
+	<!-- Requisito del enunciado: por puerto de origen -->
+	<variable name="CANT_OPERACIONES_PUERTO" class="java.lang.Integer" resetType="Group" resetGroup="grp_puerto_origen" calculation="Count">
+		<variableExpression><![CDATA[$F{id_operacion}]]></variableExpression>
+	</variable>
+	<variable name="TOTAL_COSTO" class="java.math.BigDecimal" resetType="Group" resetGroup="grp_puerto_origen" calculation="Sum">
+		<variableExpression><![CDATA[$F{costo_usd}]]></variableExpression>
+	</variable>
+	<variable name="PROMEDIO_PESO" class="java.math.BigDecimal" resetType="Group" resetGroup="grp_puerto_origen" calculation="Average">
+		<variableExpression><![CDATA[$F{peso_kg}]]></variableExpression>
+	</variable>
+
+	<!-- ============================ Grupos: puerto -> estado ============================ -->
+	<group name="grp_puerto_origen" isReprintHeaderOnEachPage="true" keepTogether="true">
+		<groupExpression><![CDATA[$F{puerto_origen}]]></groupExpression>
+		<groupHeader>
+			<band height="28">
+				<staticText>
+					<reportElement style="GrupoPuerto" x="0" y="6" width="112" height="20"/>
+					<text><![CDATA[Puerto de origen:]]></text>
+				</staticText>
+				<textField isBlankWhenNull="true">
+					<reportElement style="GrupoPuerto" x="112" y="6" width="470" height="20"/>
+					<textFieldExpression><![CDATA[$F{puerto_origen}]]></textFieldExpression>
+				</textField>
+				<!-- En el ENCABEZADO el conteo aún no está completo: se pinta al cerrar el grupo -->
+				<textField evaluationTime="Group" evaluationGroup="grp_puerto_origen" isBlankWhenNull="true">
+					<reportElement style="GrupoPuerto" x="582" y="6" width="200" height="20"/>
+					<textElement textAlignment="Right"/>
+					<textFieldExpression><![CDATA[$V{CANT_OPERACIONES_PUERTO} + ($V{CANT_OPERACIONES_PUERTO}.intValue() == 1 ? " operación" : " operaciones")]]></textFieldExpression>
+				</textField>
+			</band>
+		</groupHeader>
+		<groupFooter>
+			<band height="26">
+				<textField isBlankWhenNull="true">
+					<reportElement style="TotalPuerto" x="0" y="2" width="385" height="18"/>
+					<textFieldExpression><![CDATA["Total puerto " + $F{puerto_origen}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement style="TotalPuerto" x="385" y="2" width="197" height="18"/>
+					<textElement textAlignment="Right"/>
+					<text><![CDATA[Promedio peso / Total costo:]]></text>
+				</staticText>
+				<textField pattern="#,##0.00 kg" isBlankWhenNull="true">
+					<reportElement style="TotalPuerto" x="582" y="2" width="100" height="18"/>
+					<textElement textAlignment="Right"/>
+					<textFieldExpression><![CDATA[$V{PROMEDIO_PESO}]]></textFieldExpression>
+				</textField>
+				<textField pattern="¤ #,##0.00" isBlankWhenNull="true">
+					<reportElement style="TotalPuerto" x="682" y="2" width="100" height="18"/>
+					<textElement textAlignment="Right"/>
+					<textFieldExpression><![CDATA[$V{TOTAL_COSTO}]]></textFieldExpression>
+				</textField>
+			</band>
+		</groupFooter>
+	</group>
+	<group name="grp_estado" keepTogether="true">
+		<groupExpression><![CDATA[$F{estado_actual}]]></groupExpression>
+		<groupHeader>
+			<band height="18">
+				<textField isBlankWhenNull="true">
+					<reportElement style="GrupoEstado" x="0" y="2" width="582" height="16"/>
+					<textFieldExpression><![CDATA["Estado: " + $F{estado_actual}]]></textFieldExpression>
+				</textField>
+			</band>
+		</groupHeader>
+		<groupFooter>
+			<band height="18">
+				<textField isBlankWhenNull="true">
+					<reportElement style="Subtotal" x="0" y="0" width="385" height="16"/>
+					<textFieldExpression><![CDATA["Subtotal " + $F{estado_actual} + " (" + $V{CANT_OPERACIONES_ESTADO} + ")"]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement style="Subtotal" x="385" y="0" width="197" height="16"/>
+					<textElement textAlignment="Right"/>
+					<text><![CDATA[Promedio peso / Costo:]]></text>
+				</staticText>
+				<textField pattern="#,##0.00 kg" isBlankWhenNull="true">
+					<reportElement style="Subtotal" x="582" y="0" width="100" height="16"/>
+					<textElement textAlignment="Right"/>
+					<textFieldExpression><![CDATA[$V{PROMEDIO_PESO_ESTADO}]]></textFieldExpression>
+				</textField>
+				<textField pattern="¤ #,##0.00" isBlankWhenNull="true">
+					<reportElement style="Subtotal" x="682" y="0" width="100" height="16"/>
+					<textElement textAlignment="Right"/>
+					<textFieldExpression><![CDATA[$V{TOTAL_COSTO_ESTADO}]]></textFieldExpression>
+				</textField>
+			</band>
+		</groupFooter>
+	</group>
+
+	<!-- ============================ Bandas ============================ -->
+	<title>
+		<band height="72">
+			<staticText>
+				<reportElement style="Titulo" x="0" y="0" width="782" height="26"/>
+				<text><![CDATA[Indicadores de Costos de Operación Marítima]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="Subtitulo" x="0" y="26" width="782" height="14"/>
+				<text><![CDATA[Roldán Logistics · Costo y peso por puerto de origen y estado de la operación]]></text>
+			</staticText>
+			<textField textAdjust="StretchHeight">
+				<reportElement style="Subtitulo" x="0" y="44" width="500" height="14"/>
+				<textFieldExpression><![CDATA["Filtro aplicado (estado): " + ($P{EstadoFiltro} == null || $P{EstadoFiltro}.isEmpty()
+    ? "sin filtro"
+    : String.join(", ", (java.util.Collection<String>) $P{EstadoFiltro}))]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement style="Subtitulo" x="500" y="44" width="200" height="14"/>
+				<textElement textAlignment="Right"/>
+				<text><![CDATA[Fecha de generación:]]></text>
+			</staticText>
+			<!-- pattern (no SimpleDateFormat): Jasper formatea con REPORT_LOCALE y REPORT_TIME_ZONE del servidor -->
+			<textField pattern="dd/MM/yyyy HH:mm">
+				<reportElement style="Subtitulo" x="700" y="44" width="82" height="14"/>
+				<textElement textAlignment="Right"/>
+				<textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+			</textField>
+			<line>
+				<reportElement x="0" y="64" width="782" height="1" forecolor="#1F3A5F"/>
+				<graphicElement>
+					<pen lineWidth="1.5"/>
+				</graphicElement>
+			</line>
+		</band>
+	</title>
+	<columnHeader>
+		<band height="22">
+			<staticText>
+				<reportElement style="EncabezadoColumna" x="0" y="0" width="80" height="22"/>
+				<text><![CDATA[Operación]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="EncabezadoColumna" x="80" y="0" width="90" height="22"/>
+				<text><![CDATA[Contenedor]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="EncabezadoColumna" x="170" y="0" width="140" height="22"/>
+				<text><![CDATA[Tipo de carga]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="EncabezadoColumna" x="310" y="0" width="75" height="22"/>
+				<text><![CDATA[Fecha arribo]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="EncabezadoColumna" x="385" y="0" width="197" height="22"/>
+				<text><![CDATA[Transportista]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="EncabezadoColumna" x="582" y="0" width="100" height="22"/>
+				<textElement textAlignment="Right"/>
+				<text><![CDATA[Peso (kg)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="EncabezadoColumna" x="682" y="0" width="100" height="22"/>
+				<textElement textAlignment="Right"/>
+				<text><![CDATA[Costo (USD)]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+	<detail>
+		<band height="16">
+			<textField isBlankWhenNull="true">
+				<reportElement style="Detalle" x="0" y="0" width="80" height="16"/>
+				<textFieldExpression><![CDATA[$F{id_operacion}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement style="Detalle" x="80" y="0" width="90" height="16"/>
+				<textFieldExpression><![CDATA[$F{contenedor_num}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Detalle" stretchType="RelativeToTallestObject" x="170" y="0" width="140" height="16"/>
+				<textFieldExpression><![CDATA[$F{tipo_carga}]]></textFieldExpression>
+			</textField>
+			<textField pattern="dd/MM/yyyy" isBlankWhenNull="true">
+				<reportElement style="Detalle" x="310" y="0" width="75" height="16"/>
+				<textFieldExpression><![CDATA[$F{fecha_arribo}]]></textFieldExpression>
+			</textField>
+			<textField textAdjust="StretchHeight" isBlankWhenNull="true">
+				<reportElement style="Detalle" stretchType="RelativeToTallestObject" x="385" y="0" width="197" height="16"/>
+				<textFieldExpression><![CDATA[$F{nombre_transportista}]]></textFieldExpression>
+			</textField>
+			<textField pattern="#,##0.00 kg" isBlankWhenNull="true">
+				<reportElement style="Detalle" x="582" y="0" width="100" height="16"/>
+				<textElement textAlignment="Right"/>
+				<textFieldExpression><![CDATA[$F{peso_kg}]]></textFieldExpression>
+			</textField>
+			<textField pattern="¤ #,##0.00" isBlankWhenNull="true">
+				<reportElement style="Detalle" x="682" y="0" width="100" height="16"/>
+				<textElement textAlignment="Right"/>
+				<textFieldExpression><![CDATA[$F{costo_usd}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+	<pageFooter>
+		<band height="22">
+			<line>
+				<reportElement x="0" y="4" width="782" height="1" forecolor="#9FB3C8"/>
+			</line>
+			<staticText>
+				<reportElement style="Nota" x="0" y="8" width="500" height="12"/>
+				<text><![CDATA[Indicadores de Costos de Operación Marítima · Fuente: vw_reporte_costos_maritimos (PostgreSQL)]]></text>
+			</staticText>
+			<!-- "Página X de Y": X se evalúa ya, Y al final del reporte -->
+			<textField>
+				<reportElement style="Base" x="622" y="8" width="120" height="12"/>
+				<textElement textAlignment="Right"/>
+				<textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER} + " de"]]></textFieldExpression>
+			</textField>
+			<textField evaluationTime="Report">
+				<reportElement style="Base" x="742" y="8" width="40" height="12"/>
+				<textElement textAlignment="Left"/>
+				<textFieldExpression><![CDATA[" " + $V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageFooter>
+	<summary>
+		<band height="52">
+			<textField>
+				<reportElement style="TotalGeneral" x="0" y="10" width="385" height="22"/>
+				<textFieldExpression><![CDATA["Total general (" + $V{REPORT_COUNT} + ($V{REPORT_COUNT}.intValue() == 1 ? " operación)" : " operaciones)")]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement style="TotalGeneral" x="385" y="10" width="197" height="22"/>
+				<textElement textAlignment="Right"/>
+				<text><![CDATA[Promedio peso / Total costo:]]></text>
+			</staticText>
+			<textField pattern="#,##0.00 kg" isBlankWhenNull="true">
+				<reportElement style="TotalGeneral" x="582" y="10" width="100" height="22"/>
+				<textElement textAlignment="Right"/>
+				<textFieldExpression><![CDATA[$V{PROMEDIO_PESO_GENERAL}]]></textFieldExpression>
+			</textField>
+			<textField pattern="¤ #,##0.00" isBlankWhenNull="true">
+				<reportElement style="TotalGeneral" x="682" y="10" width="100" height="22"/>
+				<textElement textAlignment="Right"/>
+				<textFieldExpression><![CDATA[$V{TOTAL_COSTO_GENERAL}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement style="Nota" x="0" y="36" width="782" height="12"/>
+				<text><![CDATA[El promedio general se calcula sobre todas las operaciones del filtro (no es un promedio de promedios por puerto). Montos en dólares estadounidenses.]]></text>
+			</staticText>
+		</band>
+	</summary>
+	<noData>
+		<band height="70">
+			<staticText>
+				<reportElement style="Titulo" x="0" y="0" width="782" height="26"/>
+				<text><![CDATA[Indicadores de Costos de Operación Marítima]]></text>
+			</staticText>
+			<textField textAdjust="StretchHeight">
+				<reportElement style="Subtitulo" x="0" y="30" width="782" height="14"/>
+				<textFieldExpression><![CDATA["Filtro aplicado (estado): " + ($P{EstadoFiltro} == null || $P{EstadoFiltro}.isEmpty()
+    ? "sin filtro"
+    : String.join(", ", (java.util.Collection<String>) $P{EstadoFiltro}))]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement style="Base" x="0" y="50" width="782" height="16"/>
+				<textElement>
+					<font size="10"/>
+				</textElement>
+				<text><![CDATA[No hay operaciones que cumplan el filtro seleccionado.]]></text>
+			</staticText>
+		</band>
+	</noData>
+</jasperReport>

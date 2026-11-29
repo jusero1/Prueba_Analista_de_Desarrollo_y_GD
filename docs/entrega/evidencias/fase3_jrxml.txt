@@ -1,0 +1,33 @@
+### python tareas.py jrxml  (2026-11-29 17:29)
+Maven no instalado: se usa Docker (maven:3.9-eclipse-temurin-17)
+
+$ docker run --rm -v <repo>:/work -v roldan-m2:/root/.m2 -w /work/scripts/validar_jrxml maven:3.9-eclipse-temurin-17 mvn -q -B compile exec:java -Dexec.args='/work/reports/costos_operacion_maritima.jrxml'
+
+=== /work/reports/costos_operacion_maritima.jrxml ===
+  [OK]    Compila con JasperReports 6.x (formato, expresiones y posiciones validas)
+  [OK]    Consulta filtra con $X{IN, estado_actual, EstadoFiltro}
+  [OK]    Consulta sin $P!{} (sustitucion literal = riesgo de inyeccion SQL)
+  [OK]    ORDER BY puerto_origen, estado_actual (sin esto los grupos se fragmentan)
+  [OK]    Campo $F{puerto_origen} declarado
+  [OK]    Campo $F{estado_actual} declarado
+  [OK]    Campo $F{costo_usd} declarado
+  [OK]    Campo $F{peso_kg} declarado
+  [OK]    $F{costo_usd} es java.math.BigDecimal (dinero sin errores de coma flotante; NUMERIC en PostgreSQL)
+  [OK]    Grupo grp_puerto_origen agrupa por $F{puerto_origen}
+  [OK]    Grupo grp_estado agrupa por $F{estado_actual}
+  [OK]    Anidamiento: grp_estado va dentro de grp_puerto_origen
+  [OK]    Variable $V{TOTAL_COSTO} declarada
+  [OK]    TOTAL_COSTO usa calculation="Sum"
+  [OK]    TOTAL_COSTO suma $F{costo_usd}
+  [OK]    TOTAL_COSTO se reinicia por grupo grp_puerto_origen (resetType=Group); si es Report, acumula todo
+  [OK]    TOTAL_COSTO es java.math.BigDecimal
+  [OK]    Variable de promedio (calculation="Average") sobre $F{peso_kg}
+  [OK]    PROMEDIO_PESO se reinicia por grupo grp_puerto_origen
+  [OK]    Parametro $P{EstadoFiltro} declarado
+  [OK]    EstadoFiltro es java.util.Collection/List (requerido por $X{IN} para multiseleccion)
+  [OK]    EstadoFiltro visible para el usuario (isForPrompting=true)
+  [OK]    Valor por defecto incluye EN TRANSITO y ADUANA
+  [OK]    $V{TOTAL_COSTO} se muestra en algun campo de texto
+  [OK]    El promedio de peso se muestra en algun campo de texto
+
+Resumen: 0 falla(s), 0 aviso(s)

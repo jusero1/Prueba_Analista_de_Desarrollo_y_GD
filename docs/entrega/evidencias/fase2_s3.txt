@@ -1,0 +1,89 @@
+### Ejecución 1: python tareas.py etl-aws (2026-11-29 17:21)
+Destino: s3://roldan-prueba-logistica-8b9219 con perfil etl-logistica
+
+$ C:\Users\juans\Documents\roldan-prueba-tecnica\.venv\Scripts\python.exe -m etl
+2026-11-29 17:21:55,344 INFO etl.config: Configuración cargada desde config\pipeline.yaml
+2026-11-29 17:21:55,345 INFO etl.pipeline: Inicio del pipeline: data/raw/operaciones_logisticas.csv (lote 6ae241aa32e9) -> s3://roldan-prueba-logistica-8b9219
+2026-11-29 17:21:55,358 INFO etl.extract: CSV leído: data/raw/operaciones_logisticas.csv (6 filas, 14 columnas)
+2026-11-29 17:21:55,365 INFO etl.transform: Transformación: 5 válidos, 1 a cuarentena
+2026-11-29 17:21:55,366 WARNING etl.transform: Cuarentena OP-2026-006: peso_kg fuera de rango (-500.0; permitido > 0 y <= 32500); estado_actual no válido ('DESCONOCIDO')
+2026-11-29 17:21:55,368 INFO etl.reglas: Regla bloqueo_buenaventura_2026 inactiva (feature flag apagado): sin cambios
+2026-11-29 17:21:55,378 INFO botocore.credentials: Found credentials in shared credentials file: ~/.aws/credentials
+2026-11-29 17:21:56,099 INFO etl.load: Escrito s3://roldan-prueba-logistica-8b9219/curated/operaciones/anio_arribo=2026/mes_arribo=8/part-0000.parquet (5 filas, 11528 bytes)
+2026-11-29 17:21:56,649 INFO etl.load: Escrito s3://roldan-prueba-logistica-8b9219/quarantine/operaciones/lote=6ae241aa32e9/part-0000.parquet (1 filas, 9829 bytes)
+2026-11-29 17:21:56,650 INFO etl.pipeline: Fin del pipeline: 6 leídos, 5 válidos, 1 en cuarentena, 0 redirigidos
+{
+  "lote": "6ae241aa32e9",
+  "leidos": 6,
+  "validos": 5,
+  "rechazados": 1,
+  "redirigidos": 0,
+  "llaves_curado": [
+    "curated/operaciones/anio_arribo=2026/mes_arribo=8/part-0000.parquet"
+  ],
+  "llaves_cuarentena": [
+    "quarantine/operaciones/lote=6ae241aa32e9/part-0000.parquet"
+  ],
+  "motivos_rechazo": {
+    "OP-2026-006": "peso_kg fuera de rango (-500.0; permitido > 0 y <= 32500); estado_actual no válido ('DESCONOCIDO')"
+  }
+}
+exit=0
+
+### Ejecución 2: python tareas.py etl-aws (idempotencia)
+Destino: s3://roldan-prueba-logistica-8b9219 con perfil etl-logistica
+
+$ C:\Users\juans\Documents\roldan-prueba-tecnica\.venv\Scripts\python.exe -m etl
+2026-11-29 17:21:57,985 INFO etl.config: Configuración cargada desde config\pipeline.yaml
+2026-11-29 17:21:57,985 INFO etl.pipeline: Inicio del pipeline: data/raw/operaciones_logisticas.csv (lote 6ae241aa32e9) -> s3://roldan-prueba-logistica-8b9219
+2026-11-29 17:21:57,997 INFO etl.extract: CSV leído: data/raw/operaciones_logisticas.csv (6 filas, 14 columnas)
+2026-11-29 17:21:58,004 INFO etl.transform: Transformación: 5 válidos, 1 a cuarentena
+2026-11-29 17:21:58,005 WARNING etl.transform: Cuarentena OP-2026-006: peso_kg fuera de rango (-500.0; permitido > 0 y <= 32500); estado_actual no válido ('DESCONOCIDO')
+2026-11-29 17:21:58,008 INFO etl.reglas: Regla bloqueo_buenaventura_2026 inactiva (feature flag apagado): sin cambios
+2026-11-29 17:21:58,017 INFO botocore.credentials: Found credentials in shared credentials file: ~/.aws/credentials
+2026-11-29 17:21:58,713 INFO etl.load: Escrito s3://roldan-prueba-logistica-8b9219/curated/operaciones/anio_arribo=2026/mes_arribo=8/part-0000.parquet (5 filas, 11528 bytes)
+2026-11-29 17:21:59,251 INFO etl.load: Escrito s3://roldan-prueba-logistica-8b9219/quarantine/operaciones/lote=6ae241aa32e9/part-0000.parquet (1 filas, 9829 bytes)
+2026-11-29 17:21:59,252 INFO etl.pipeline: Fin del pipeline: 6 leídos, 5 válidos, 1 en cuarentena, 0 redirigidos
+{
+  "lote": "6ae241aa32e9",
+  "leidos": 6,
+  "validos": 5,
+  "rechazados": 1,
+  "redirigidos": 0,
+  "llaves_curado": [
+    "curated/operaciones/anio_arribo=2026/mes_arribo=8/part-0000.parquet"
+  ],
+  "llaves_cuarentena": [
+    "quarantine/operaciones/lote=6ae241aa32e9/part-0000.parquet"
+  ],
+  "motivos_rechazo": {
+    "OP-2026-006": "peso_kg fuera de rango (-500.0; permitido > 0 y <= 32500); estado_actual no válido ('DESCONOCIDO')"
+  }
+}
+exit=0
+
+### python tareas.py aws-verificar
+
+$ C:\Users\juans\Documents\roldan-prueba-tecnica\.venv\Scripts\python.exe scripts/aws_verificar.py roldan-prueba-logistica-8b9219
+s3://roldan-prueba-logistica-8b9219/curated/operaciones/anio_arribo=2026/mes_arribo=8/part-0000.parquet    11528 bytes  5 filas
+  -> curated/operaciones: 5 filas
+
+s3://roldan-prueba-logistica-8b9219/quarantine/operaciones/lote=6ae241aa32e9/part-0000.parquet     9829 bytes  1 filas
+  -> quarantine/operaciones: 1 filas
+
+exit=0
+
+### Idempotencia en S3 real (aws s3api, perfil admin-prueba)
+Objetos visibles (actuales):
+curated/operaciones/anio_arribo=2026/mes_arribo=8/part-0000.parquet	11528	"c25eafdb48d5ec8b5a5e88ff48410d38"
+quarantine/operaciones/lote=6ae241aa32e9/part-0000.parquet	9829	"1afa2f98a61bfb9dbe83bdb1e94fce80"
+Versiones (versionado activo; la 2.a ejecución deja una versión no actual con el mismo ETag):
+curated/operaciones/anio_arribo=2026/mes_arribo=8/part-0000.parquet	True	"c25eafdb48d5ec8b5a5e88ff48410d38"
+curated/operaciones/anio_arribo=2026/mes_arribo=8/part-0000.parquet	False	"c25eafdb48d5ec8b5a5e88ff48410d38"
+quarantine/operaciones/lote=6ae241aa32e9/part-0000.parquet	True	"1afa2f98a61bfb9dbe83bdb1e94fce80"
+quarantine/operaciones/lote=6ae241aa32e9/part-0000.parquet	False	"1afa2f98a61bfb9dbe83bdb1e94fce80"
+Cifrado del objeto curado:
+AES256
+
+### Mínimo privilegio: etl-logistica intenta borrar (debe fallar)
+An error occurred (AccessDenied) when calling the DeleteObject operation: User: arn:aws:iam::<cuenta>:user/etl-logistica is not authorized to perform: s3:DeleteObject on resource: "arn:aws:s3:::roldan-prueba-logistica-8b9219/curated/operaciones/anio_arribo=2026/mes_arribo=8/part-0000
