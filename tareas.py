@@ -32,8 +32,14 @@ IMG_MAVEN = "maven:3.9-eclipse-temurin-17"
 
 
 # ----------------------------------------------------------------- utilidades
-def run(cmd: list[str], env: dict | None = None, cwd: Path = RAIZ, check: bool = True) -> int:
-    print(f"\n$ {' '.join(cmd)}", flush=True)
+def run(
+    cmd: list[str], env: dict | None = None, cwd: Path = RAIZ, check: bool = True, secretos: tuple[str, ...] = ()
+) -> int:
+    """Ejecuta un comando mostrándolo antes; los valores de `secretos` se imprimen como ***."""
+    visible = " ".join(cmd)
+    for secreto in filter(None, secretos):
+        visible = visible.replace(secreto, "***")
+    print(f"\n$ {visible}", flush=True)
     r = subprocess.run(cmd, cwd=cwd, env={**os.environ, **(env or {})})
     if check and r.returncode != 0:
         sys.exit(f"La tarea falló (código {r.returncode}).")
@@ -65,12 +71,12 @@ def docker_usuario() -> list[str]:
     return [] if ES_WINDOWS else ["-u", f"{os.getuid()}:{os.getgid()}"]
 
 
-def maven(args: list[str], usa_db: bool = False) -> int:
+def maven(args: list[str], usa_db: bool = False, secretos: tuple[str, ...] = ()) -> int:
     """Ejecuta Maven local si existe; si no, en un contenedor (no hay que instalar Java ni Maven)."""
     proyecto = RAIZ / "scripts" / "validar_jrxml"
     mvn = shutil.which("mvn")
     if mvn:
-        return run([mvn, "-q", "-B", *args], cwd=proyecto, check=False)
+        return run([mvn, "-q", "-B", *args], cwd=proyecto, check=False, secretos=secretos)
     print("Maven no instalado: se usa Docker (" + IMG_MAVEN + ")")
     extra = ["--add-host=host.docker.internal:host-gateway"] if usa_db else []
     return run(
@@ -80,6 +86,7 @@ def maven(args: list[str], usa_db: bool = False) -> int:
             "-w", "/work/scripts/validar_jrxml", IMG_MAVEN, "mvn", "-q", "-B", *args,
         ],
         check=False,
+        secretos=secretos,
     )  # fmt: skip
 
 
@@ -116,7 +123,9 @@ def t_seguridad(a):
 
 
 def t_etl_local(a):
-    run([py(), "-m", "etl", "--local"], env={"PYTHONPATH": str(RAIZ / "src")})
+    # --hotfix activa en memoria la redirección Buenaventura->Tumaco (config/pipeline.yaml no cambia).
+    extra = ["--hotfix"] if a.hotfix else []
+    run([py(), "-m", "etl", "--local", *extra], env={"PYTHONPATH": str(RAIZ / "src")})
 
 
 def t_etl_aws(a):
@@ -186,13 +195,13 @@ def t_jrxml(a):
 
 def t_reporte_pdf(a):
     env = leer_env()
+    clave = env.get("POSTGRES_PASSWORD", "")
     host = "localhost" if shutil.which("mvn") else "host.docker.internal"
     url = f"jdbc:postgresql://{host}:5432/logistica"
-    args = (
-        f"'{ruta_java(JRXML_REPORTE)}' '{ruta_java(PDF_REPORTE)}' {url} logistica "
-        f"'{env.get('POSTGRES_PASSWORD', '')}' '{a.estados}'"
-    )
-    if maven(["compile", "exec:java", "-Dexec.mainClass=validador.GenerarPdf", f"-Dexec.args={args}"], usa_db=True):
+    args = f"'{ruta_java(JRXML_REPORTE)}' '{ruta_java(PDF_REPORTE)}' {url} logistica '{clave}' '{a.estados}'"
+    # GenerarPdf (juez protegido) recibe la clave como argumento: se oculta al imprimir el comando.
+    comando = ["compile", "exec:java", "-Dexec.mainClass=validador.GenerarPdf", f"-Dexec.args={args}"]
+    if maven(comando, usa_db=True, secretos=(clave,)):
         sys.exit("No se pudo generar el PDF")
     t_verificar_reporte(a)
 
