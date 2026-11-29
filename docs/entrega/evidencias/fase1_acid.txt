@@ -1,0 +1,146 @@
+### python tareas.py db-acid - 2026-11-29 14:16
+
+$ docker compose exec -T postgres psql -U logistica -d logistica -v ON_ERROR_STOP=1 -f /sql/03_demo_acid.sql
+Pager usage is off.
+SET
+SET
+SET
+CREATE EXTENSION
+CREATE VIEW
+
+############ ESTADO INICIAL ############
+ id_operacion | estado_actual | eventos_historial
+--------------+---------------+-------------------
+ OP-2026-002  | EN TRANSITO   |                 1
+ OP-2026-005  | EN TRANSITO   |                 1
+(2 rows)
+
+
+############ CASO 1: transacción exitosa (COMMIT) ############
+BEGIN
+ id_operacion | id_estado_actual
+--------------+------------------
+ OP-2026-002  |                1
+(1 row)
+
+UPDATE 1
+INSERT 0 1
+COMMIT
+--- Después del COMMIT: el estado cambió Y hay un evento más (ambos o ninguno) ---
+ id_operacion | estado_actual | eventos_historial
+--------------+---------------+-------------------
+ OP-2026-002  | ADUANA        |                 2
+ OP-2026-005  | EN TRANSITO   |                 1
+(2 rows)
+
+ id_operacion |   estado    |    usuario    |                    observacion
+--------------+-------------+---------------+---------------------------------------------------
+ OP-2026-002  | EN TRANSITO | carga_inicial | Estado tomado del CSV operaciones_logisticas.csv
+ OP-2026-002  | ADUANA      | demo_acid     | Arribo a Buenaventura: inicia inspección aduanera
+(2 rows)
+
+
+############ CASO 2: falla el 2.º paso -> ROLLBACK ############
+--- ANTES ---
+ id_operacion | estado_actual | eventos_historial
+--------------+---------------+-------------------
+ OP-2026-005  | EN TRANSITO   |                 1
+(1 row)
+
+ dblink_connect
+----------------
+ OK
+(1 row)
+
+BEGIN
+ id_operacion | id_estado_actual
+--------------+------------------
+ OP-2026-005  |                1
+(1 row)
+
+UPDATE 1
+--- Dentro de la transacción (sesión A, sin COMMIT): ya se ve ADUANA ---
+ id_operacion | estado_actual | eventos_historial
+--------------+---------------+-------------------
+ OP-2026-005  | ADUANA        |                 1
+(1 row)
+
+--- Aislamiento (sesión B concurrente): MVCC -> lee la versión confirmada, sin bloquearse ---
+ estado_visto_por_sesion_b
+---------------------------
+ EN TRANSITO
+(1 row)
+
+--- Aislamiento (sesión B): intentar modificar la misma fila -> bloqueada por FOR UPDATE ---
+SET
+psql:/sql/03_demo_acid.sql:93: NOTICE:  could not obtain lock on row in relation "operacion"
+ resultado_sesion_b
+--------------------
+ ERROR
+(1 row)
+
+SET
+                      error_en_sesion_b
+--------------------------------------------------------------
+ ERROR:  could not obtain lock on row in relation "operacion"
+(1 row)
+
+psql:/sql/03_demo_acid.sql:99: ERROR:  insert or update on table "historial_estado" violates foreign key constraint "historial_estado_id_estado_fkey"
+DETAIL:  Key (id_estado)=(99) is not present in table "estado_operacion".
+psql:/sql/03_demo_acid.sql:102: ERROR:  current transaction is aborted, commands ignored until end of transaction block
+ROLLBACK
+--- DESPUÉS: el UPDATE del paso 1 se revirtió; el historial no cambió ---
+ id_operacion | estado_actual | eventos_historial
+--------------+---------------+-------------------
+ OP-2026-005  | EN TRANSITO   |                 1
+(1 row)
+
+ dblink_disconnect
+-------------------
+ OK
+(1 row)
+
+
+############ CASO 3 (alternativa): trigger de trazabilidad ############
+BEGIN
+CREATE FUNCTION
+CREATE TRIGGER
+UPDATE 1
+--- El trigger insertó el evento por sí solo (misma transacción) ---
+ id_operacion |   estado    |                   observacion
+--------------+-------------+--------------------------------------------------
+ OP-2026-005  | EN TRANSITO | Estado tomado del CSV operaciones_logisticas.csv
+ OP-2026-005  | RETRASADO   | Registrado por trigger
+(2 rows)
+
+ROLLBACK
+--- Tras ROLLBACK: ni trigger, ni cambio, ni evento ---
+ triggers_instalados
+---------------------
+                   0
+(1 row)
+
+ id_operacion | estado_actual | eventos_historial
+--------------+---------------+-------------------
+ OP-2026-005  | EN TRANSITO   |                 1
+(1 row)
+
+
+############ COMPENSACIÓN: devolver OP-2026-002 a EN TRANSITO ############
+BEGIN
+ ?column?
+----------
+        1
+(1 row)
+
+UPDATE 1
+INSERT 0 1
+COMMIT
+############ ESTADO FINAL (igual al inicial; el historial conserva toda la traza) ############
+ id_operacion | estado_actual | eventos_historial
+--------------+---------------+-------------------
+ OP-2026-002  | EN TRANSITO   |                 3
+ OP-2026-005  | EN TRANSITO   |                 1
+(2 rows)
+
+EXIT=0
