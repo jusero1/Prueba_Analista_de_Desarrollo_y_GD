@@ -222,11 +222,13 @@ def t_diagramas(a):
     """Renderiza los bloques Mermaid del entregable a PNG (Docker)."""
     run(["docker", "run", "--rm", *docker_usuario(), "-v", f"{RAIZ}:/data", "minlag/mermaid-cli",
          "-i", f"/data/entregables/{ENTREGABLE}.md",
-         "-o", "/data/entregables/entregable_render.md", "-e", "png"])  # fmt: skip
+         "-o", "/data/entregables/entregable_render.md", "-e", "png", "-s", "3"])  # fmt: skip
 
 
 def t_entregable_pdf(a):
+    run([py(), "scripts/consolidar_entregable.py"])  # fase1..4.md -> entregables/<ENTREGABLE>.md
     t_diagramas(a)
+    run([py(), "scripts/consolidar_entregable.py", "--titular"])  # pie de figura = título de su sección
     run(["docker", "run", "--rm", *docker_usuario(), "-v", f"{RAIZ}:/data", "-w", "/data/entregables",
          "pandoc/extra", "entregable_render.md", "-o", f"{ENTREGABLE}.pdf",
          "--template", "eisvogel", "--toc", "--number-sections", "--listings",

@@ -30,7 +30,7 @@ python tareas.py test lint
 | 3. Jaspersoft y REST (25 %) | [docs/entrega/fase3.md](docs/entrega/fase3.md) | JRXML 6.x con 0 fallas; PDF real verificado contra el CSV ([entregables/reporte_costos_maritimos.pdf](entregables/reporte_costos_maritimos.pdf)) |
 | 4. Git y Scrum (25 %) | [docs/entrega/fase4.md](docs/entrega/fase4.md) | Hotfix Buenaventura→Tumaco ejecutado en git (`v1.0.0` → `v1.0.1`), SQL auditado y reversible |
 
-Decisiones: [docs/adr/](docs/adr/) (ADR 001–018). Evidencias literales: [docs/entrega/evidencias/](docs/entrega/evidencias/).
+Documento consolidado (PDF, 47 páginas): [entregables/Prueba_Tecnica_Sebastian_Segura.pdf](entregables/Prueba_Tecnica_Sebastian_Segura.pdf). Decisiones: [docs/adr/](docs/adr/) (ADR 001–018). Evidencias literales: [docs/entrega/evidencias/](docs/entrega/evidencias/).
 
 ## Reproducir (≈10 min, PowerShell, Docker encendido)
 | Paso | Comando | Resultado esperado |
@@ -45,6 +45,7 @@ Decisiones: [docs/adr/](docs/adr/) (ADR 001–018). Evidencias literales: [docs/
 | Fase 4: hotfix en BD (v1.0.1) | `python tareas.py db-sql --archivo 06_hotfix_tumaco.sql` y `python tareas.py reporte-pdf --hotfix` | `UPDATE 2` (re-ejecución `UPDATE 0`); SHANGHAI 2,352.00, `Resultado: CORRECTO` |
 | Reversión | `python tareas.py db-sql --archivo 07_revertir_hotfix_tumaco.sql` | Vuelven 2100.00 y 1650.00 exactos |
 | AWS real (opcional) | ver [docs/guia_aws.md](docs/guia_aws.md) | Requiere cuenta propia y `.env` con perfil y bucket |
+| Documento final | `python tareas.py entregable-pdf` | Consolida `docs/entrega/fase1..4.md` y genera [entregables/Prueba_Tecnica_Sebastian_Segura.pdf](entregables/Prueba_Tecnica_Sebastian_Segura.pdf) (Mermaid + pandoc/Eisvogel en Docker) |
 
 ## Cómo se trabajó (transparencia)
 La solución se construyó con asistencia de IA (Claude Code), con el autor tomando y verificando las decisiones. Por eso el repositorio versiona `CLAUDE.md` y `.claude/` (reglas, agentes por fase y un evaluador independiente que solo lee) y los commits llevan `Co-Authored-By: Claude`. Las salvaguardas: golden tests y validadores que la IA no puede editar, sin acceso a `.env` ni a credenciales, confirmación humana para push y recursos en AWS, y un ADR por cada decisión no trivial.

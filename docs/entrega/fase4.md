@@ -264,7 +264,7 @@ gitGraph
 
 | Capa | Comando | Resultado | Archivo |
 |---|---|---|---|
-| Golden tests | `python tareas.py test` | **20 passed** en `hotfix/*`, `main` y `develop`, las tres corridas en `fase4_tests.txt` (incluye `test_redirige_solo_operaciones_no_entregadas`: 2352.00, 1848.00 y OP-001 = 1500.00) | `fase4_tests.txt` |
+| Golden tests | `python tareas.py test` | **20 passed** en `hotfix/*`, `main` y `develop` (incluye el test de redirección: 2352.00, 1848.00 y OP-001 = 1500.00) | `fase4_tests.txt` |
 | ETL (S3 simulado) | `python tareas.py etl-local --hotfix` | `6 leídos, 5 válidos, 1 en cuarentena, 2 redirigidos`; segunda ejecución con los mismos ETag (idempotente) | `fase4_etl_local_hotfix.txt` |
 | Parquet curado | lectura de la llave `curated/` | OP-002 TUMACO 2352.00 (original 2100.00), OP-004 TUMACO 1848.00 (original 1650.00), OP-001 BUENAVENTURA 1500.00 sin `regla_aplicada` | `fase4_parquet_hotfix.txt` |
 | BD del reporte | `db-sql --archivo 06_hotfix_tumaco.sql` | `UPDATE 2`; re-ejecución `UPDATE 0`; reversión `UPDATE 2` con los originales exactos; re-aplicación `UPDATE 2` | `fase4_hotfix_bd.txt` |
