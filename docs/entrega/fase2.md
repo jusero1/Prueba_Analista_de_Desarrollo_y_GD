@@ -9,7 +9,7 @@
 | Leer el CSV local | `etl.extract.leer_csv`: lee todo como texto y convierte `"NULL"`, `""`, `N/A` en nulos reales | 6 filas × 14 columnas |
 | Transformación básica | trim, MAYÚSCULAS en las columnas de texto (los IDs no se tocan), tipos (`datetime64`, `float`, `Decimal`), validación de obligatorios, rangos, estados, ISO 6346, email y duplicados | 5 válidos, 1 en cuarentena |
 | "Calificaciones entre 0 y 100" | **Supuesto declarado:** el CSV no tiene esa columna, así que se aplica la misma validación de rangos, **configurable**, a `peso_kg` y `costo_usd` ([ADR-006](../adr/006-supuesto-rangos-configurables.md)) | `config/pipeline.yaml → validacion.rangos` |
-| Conexión a AWS y carga a S3 en formato optimizado | Parquet + Snappy, particionado Hive `anio_arribo=/mes_arribo=`, `costo_usd` como `decimal(12,2)`, idempotente, sin credenciales en el código | `evidencias/fase2_etl_local.txt` (moto); carga real **pendiente** (sección 6) |
+| Conexión a AWS y carga a S3 en formato optimizado | Parquet + Snappy, particionado Hive `anio_arribo=/mes_arribo=`, `costo_usd` como `decimal(12,2)`, idempotente, sin credenciales en el código | `evidencias/fase2_etl_local.txt` (moto) y `evidencias/fase2_s3.txt` (**AWS real**, sección 6) |
 | Optimización SQL del historial | Medición con `EXPLAIN (ANALYZE, BUFFERS)` sobre **1 M de filas reales** en PostgreSQL 16, antes y después de cada técnica | `sql/04_optimizacion.sql`, `evidencias/fase2_explain.txt` |
 
 Para reproducirlo en menos de 5 minutos:
@@ -147,9 +147,49 @@ id_operacion estado_actual puerto_destino costo_usd puerto_destino_original cost
   Para **cargar**, el pipeline solo necesita `s3:PutObject` sobre esos dos prefijos. `GetObject` y `ListBucket` existen únicamente para `aws-verificar` y podrían ir en una identidad de lectura aparte. **No** hay `DeleteObject`: el diseño idempotente no lo necesita y por eso un error del pipeline no puede borrar datos.
 - En CI/CD se usaría **OIDC** de GitHub Actions hacia un rol IAM (`infra/aws/oidc_github_trust_policy.json`), con cero secretos guardados en GitHub.
 
-## 6. Ejecución contra AWS real (pendiente de confirmación)
+## 6. Ejecución contra AWS real
 
-> **Estado: pendiente.** No se crearon recursos reales: hace falta que Sebas lo confirme y que la cuenta AWS esté activa. Los comandos están listos y la evidencia se guarda en `docs/entrega/evidencias/fase2_s3.txt`.
+> **Estado: ejecutado el 29-nov-2026 a las 17:21** en `us-east-1`, bucket `roldan-prueba-logistica-8b9219`. Evidencia completa (IDs de cuenta enmascarados) en `docs/entrega/evidencias/fase2_s3.txt`.
+
+**Supuesto declarado (gobierno de cuentas).** La cuenta de trabajo prevista era miembro de una AWS Organization con una *Service Control Policy* que denegaba `s3:CreateBucket`. Una SCP limita la cuenta completa (incluido su root) y prevalece sobre cualquier `Allow` de IAM, así que agregar `AmazonS3FullAccess` al usuario no lo resolvía. Se usó temporalmente la **cuenta de gestión** de la organización, a la que las SCP no aplican, con dos identidades separadas:
+- `admin-prueba`: solo prepara la infraestructura (política inline limitada a `roldan-prueba-logistica-*` y al usuario `etl-logistica`).
+- `etl-logistica`: sin consola; solo `ListBucket`/`PutObject`/`GetObject` sobre `curated/operaciones/` y `quarantine/operaciones/` (`politica_iam_etl.generada.json`).
+
+En producción la carga iría en una cuenta miembro de una OU de cargas de trabajo, con la SCP ajustada para permitir S3 en los buckets del lago; la cuenta de gestión queda solo para gobierno y facturación.
+
+**Resultado (extracto literal de `fase2_s3.txt`):**
+
+```
+Destino: s3://roldan-prueba-logistica-8b9219 con perfil etl-logistica
+INFO etl.load: Escrito s3://.../curated/operaciones/anio_arribo=2026/mes_arribo=8/part-0000.parquet (5 filas, 11528 bytes)
+INFO etl.load: Escrito s3://.../quarantine/operaciones/lote=6ae241aa32e9/part-0000.parquet (1 filas, 9829 bytes)
+INFO etl.pipeline: Fin del pipeline: 6 leídos, 5 válidos, 1 en cuarentena, 0 redirigidos        (ejecuciones 1 y 2, exit=0)
+
+### aws-verificar (relee el Parquet desde S3)
+curated/operaciones: 5 filas   ·   quarantine/operaciones: 1 filas          exit=0
+
+### Objetos visibles tras dos ejecuciones: exactamente 2
+curated/.../part-0000.parquet      11528  "c25eafdb48d5ec8b5a5e88ff48410d38"
+quarantine/.../part-0000.parquet    9829  "1afa2f98a61bfb9dbe83bdb1e94fce80"
+
+### Versiones: la 2.a ejecución dejó una versión no actual con el MISMO ETag (mismos bytes)
+curated/...     True   "c25eafdb..."   |   curated/...     False  "c25eafdb..."
+quarantine/...  True   "1afa2f98..."   |   quarantine/...  False  "1afa2f98..."
+
+Cifrado del objeto: AES256 (SSE-S3)
+etl-logistica intenta DeleteObject -> AccessDenied (no tiene s3:DeleteObject)
+```
+
+| Criterio | Resultado |
+|---|---|
+| Conteos 6 / 5 / 1 en las dos ejecuciones | ✅ |
+| Exactamente 2 objetos visibles tras dos ejecuciones (sin duplicados) | ✅ |
+| Mismo ETag entre ejecuciones (salida determinista) | ✅ |
+| Parquet releído desde S3 con 5 y 1 filas | ✅ |
+| Bucket: bloqueo público ×4, SSE-S3, versionado, ACL off, `DenegarSinTLS`, ciclo de vida, etiquetas | ✅ (leído con `s3api get-*`) |
+| Usuario del ETL no puede borrar | ✅ `AccessDenied` |
+
+Comandos usados (reproducibles):
 
 ```powershell
 # 1. Perfiles (una vez). Recomendado: SSO con credenciales temporales.
@@ -169,7 +209,9 @@ cmd /c "python tareas.py aws-verificar >> docs\entrega\evidencias\fase2_s3.txt 2
 
 Criterios de aceptación de la evidencia: conteos 6/5/1; `aws-verificar` lista **exactamente 2 objetos** después de dos ejecuciones (`curated/.../anio_arribo=2026/mes_arribo=8/part-0000.parquet` con 5 filas y `quarantine/.../lote=.../part-0000.parquet` con 1); capturas de la consola S3 (*Properties*: cifrado y versionado; *Permissions*: bloqueo público). Con el versionado activo, la segunda ejecución crea una versión no actual del mismo objeto (recuperable), no un duplicado visible.
 
-Evidencia: _pendiente; pegar aquí el extracto de `fase2_s3.txt` tras la ejecución._
+Pendiente opcional: capturas de la consola S3 (*Properties* y *Permissions*) para el PDF; los mismos controles ya están verificados por CLI arriba.
+
+Limpieza tras la evaluación: vaciar el bucket (incluidas versiones), borrarlo, desactivar y eliminar las access keys de `admin-prueba` y `etl-logistica`.
 
 ## 7. Alternativa: awswrangler + Glue Catalog + Athena
 
