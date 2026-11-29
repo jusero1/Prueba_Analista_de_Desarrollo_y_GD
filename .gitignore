@@ -12,4 +12,5 @@ infra/aws/*.generada.json
 docs/enunciado.md
 entregables/*.txt
 entregables/entregable_render.md
+entregables/entregable_render-*.png
 *.egg-info/

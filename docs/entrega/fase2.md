@@ -34,7 +34,7 @@ python tareas.py db-sql --archivo 04_optimizacion.sql   # benchmark de optimizac
 ## 2. Flujo del pipeline
 
 ```mermaid
-flowchart LR
+flowchart TB
     A["CSV crudo<br/>data/raw/operaciones_logisticas.csv"] --> B["extract.leer_csv<br/>dtype=str, NULL → nulo"]
     C["config/pipeline.yaml<br/>reglas, rangos, flags, destino"] -.-> D
     C -.-> E
