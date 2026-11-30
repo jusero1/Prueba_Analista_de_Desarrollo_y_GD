@@ -3,7 +3,7 @@
 
 Uso:  python scripts/consolidar_entregable.py   (luego: python tareas.py entregable-pdf)
 
-- Quita de cada fase la sección "Preguntas probables del evaluador" (son material de preparación).
+- Quita de cada fase la sección "Preguntas frecuentes" (el PDF se centra en las respuestas).
 - Convierte enlaces relativos del repo en texto (en un PDF no son navegables).
 - Dentro de bloques de código sustituye símbolos Unicode que `listings` + pdflatex no sabe dibujar;
   en el texto normal se resuelven con DeclareUnicodeCharacter (front matter). El código en línea también
@@ -72,7 +72,7 @@ ENLACE_RELATIVO = re.compile(r"\[([^\]]+)\]\((?!https?://|#)([^)]+)\)")
 
 
 def limpiar_fase(texto: str) -> str:
-    texto = texto.split("\n## Preguntas probables del evaluador", 1)[0].rstrip() + "\n"
+    texto = texto.split("\n## Preguntas frecuentes", 1)[0].rstrip() + "\n"
     texto = re.sub(r"^\*\*Autor:\*\*.*\n", "", texto, flags=re.MULTILINE)
     # pandoc --number-sections ya numera: "## 1. Fuente" quedaría "3.1 1. Fuente".
     texto = re.sub(r"^(#{2,4}) \d+(?:\.\d+)*\.? ", r"\1 ", texto, flags=re.MULTILINE)

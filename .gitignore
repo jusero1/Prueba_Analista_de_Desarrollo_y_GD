@@ -14,3 +14,10 @@ entregables/*.txt
 entregables/entregable_render.md
 entregables/entregable_render-*.png
 *.egg-info/
+# Notas y herramientas de trabajo locales (no forman parte de la entrega)
+CLAUDE.md
+.claude/agents/
+.claude/commands/
+docs/plan_24h.md
+docs/rubrica.md
+docs/analisis_inicial.md
