@@ -1,38 +1,29 @@
 # Prueba técnica: pipeline logístico, modelo 3NF y reporte de costos marítimos
 
-Pipeline ETL en Python que limpia y valida operaciones logísticas y las carga en Amazon S3 (Parquet). Incluye un modelo relacional 3NF en PostgreSQL, un reporte JasperReports con validación automática y la gestión del cambio con Git y Scrum.
+**Cargo:** Analista de Desarrollo y Gobierno de Datos · **Autor:** Juan Sebastián Segura
 
-> Repositorio público: no contiene credenciales ni datos reales. Ver [SECURITY.md](SECURITY.md) y [docs/seguridad.md](docs/seguridad.md).
+Pipeline ETL en Python que limpia, valida y carga operaciones logísticas en Amazon S3 (Parquet); modelo relacional 3NF con demostración ACID en PostgreSQL; reporte JasperReports verificado contra los datos de origen; y gestión del cambio con Git y Scrum, incluido un hotfix ejecutado de punta a punta.
 
-## Requisitos (Windows)
-| Herramienta | Para qué | Obligatorio |
+**Documento de respuestas (PDF):** [entregables/Prueba_Tecnica_Sebastian_Segura.pdf](entregables/Prueba_Tecnica_Sebastian_Segura.pdf)
+
+## Resultados por fase
+| Fase (peso) | Respuesta | Resultado clave |
 |---|---|---|
-| Python 3.11+ (marcar "Add to PATH") | ETL, tests, tareas | Sí |
-| Git for Windows | Control de versiones (incluye Git Bash) | Sí |
-| Docker Desktop (backend WSL2) | PostgreSQL, Maven/Java, PDF del entregable | Sí |
-| AWS CLI v2 | Carga real a S3 | Para la carga real |
-| GitHub CLI (`gh`) | Publicar el repo | Opcional |
-
-Java y Maven **no** hacen falta: si no están instalados, `tareas.py` los ejecuta dentro de Docker.
-
-## Puesta en marcha (PowerShell)
-```powershell
-python tareas.py setup      # venv, dependencias, hooks de seguridad y .env
-python tareas.py --lista    # todas las tareas
-python tareas.py test lint
-```
-
-## Respuestas por fase
-| Fase (peso) | Documento | Resultado clave |
-|---|---|---|
-| 1. Modelado, ACID, Talend (20 %) | [docs/entrega/fase1.md](docs/entrega/fase1.md) | Modelo 3NF con historial; DDL re-ejecutable; demo ACID con COMMIT, ROLLBACK y segunda sesión concurrente |
+| 1. Modelado, ACID, Talend (20 %) | [docs/entrega/fase1.md](docs/entrega/fase1.md) | Modelo 3NF con historial; DDL re-ejecutable; demo ACID con COMMIT, ROLLBACK y una segunda sesión concurrente |
 | 2. ETL y optimización SQL (30 %) | [docs/entrega/fase2.md](docs/entrega/fase2.md) | 6 leídos / 5 válidos / 1 en cuarentena; Parquet idempotente en S3 **real**; benchmark con 1 M de filas |
-| 3. Jaspersoft y REST (25 %) | [docs/entrega/fase3.md](docs/entrega/fase3.md) | JRXML 6.x con 0 fallas; PDF real verificado contra el CSV ([entregables/reporte_costos_maritimos.pdf](entregables/reporte_costos_maritimos.pdf)) |
-| 4. Git y Scrum (25 %) | [docs/entrega/fase4.md](docs/entrega/fase4.md) | Hotfix Buenaventura→Tumaco ejecutado en git (`v1.0.0` → `v1.0.1`), SQL auditado y reversible |
+| 3. Jaspersoft y REST (25 %) | [docs/entrega/fase3.md](docs/entrega/fase3.md) | JRXML 6.x con 0 fallas; PDF real verificado contra el CSV ([reporte](entregables/reporte_costos_maritimos.pdf)) |
+| 4. Git y Scrum (25 %) | [docs/entrega/fase4.md](docs/entrega/fase4.md) | Hotfix Buenaventura→Tumaco ejecutado en Git (`v1.0.0` → `v1.0.1`), con SQL auditado y reversible |
 
-Documento consolidado (PDF, 47 páginas): [entregables/Prueba_Tecnica_Sebastian_Segura.pdf](entregables/Prueba_Tecnica_Sebastian_Segura.pdf). Decisiones: [docs/adr/](docs/adr/) (ADR 001–018). Evidencias literales: [docs/entrega/evidencias/](docs/entrega/evidencias/).
+Decisiones de diseño: [docs/adr/](docs/adr/) (18 ADR). Salidas reales de cada ejecución: [docs/entrega/evidencias/](docs/entrega/evidencias/).
 
-## Reproducir (≈10 min, PowerShell, Docker encendido)
+## Requisitos (Windows, macOS o Linux)
+| Herramienta | Para qué |
+|---|---|
+| Python 3.11+ | ETL, tests y tareas |
+| Docker Desktop | PostgreSQL, compilación del JRXML (Java y Maven corren en un contenedor) y PDF del documento |
+| AWS CLI v2 (opcional) | Solo para la carga real a S3 ([docs/guia_aws.md](docs/guia_aws.md)) |
+
+## Reproducir (≈10 min, Docker encendido)
 | Paso | Comando | Resultado esperado |
 |---|---|---|
 | Entorno | `python tareas.py setup` | `.venv` creado; completar `POSTGRES_PASSWORD` en `.env` |
@@ -45,30 +36,29 @@ Documento consolidado (PDF, 47 páginas): [entregables/Prueba_Tecnica_Sebastian_
 | Fase 4: hotfix en BD (v1.0.1) | `python tareas.py db-sql --archivo 06_hotfix_tumaco.sql` y `python tareas.py reporte-pdf --hotfix` | `UPDATE 2` (re-ejecución `UPDATE 0`); SHANGHAI 2,352.00, `Resultado: CORRECTO` |
 | Reversión | `python tareas.py db-sql --archivo 07_revertir_hotfix_tumaco.sql` | Vuelven 2100.00 y 1650.00 exactos |
 | AWS real (opcional) | ver [docs/guia_aws.md](docs/guia_aws.md) | Requiere cuenta propia y `.env` con perfil y bucket |
-| Documento final | `python tareas.py entregable-pdf` | Consolida `docs/entrega/fase1..4.md` y genera [entregables/Prueba_Tecnica_Sebastian_Segura.pdf](entregables/Prueba_Tecnica_Sebastian_Segura.pdf) (Mermaid + pandoc/Eisvogel en Docker) |
+| Documento final | `python tareas.py entregable-pdf` | Regenera el PDF de respuestas desde `docs/entrega/` |
 
-## Cómo se trabajó (transparencia)
-La solución se construyó con asistencia de IA (Claude Code), con el autor tomando y verificando las decisiones. Por eso el repositorio versiona `CLAUDE.md` y `.claude/` (reglas, agentes por fase y un evaluador independiente que solo lee) y los commits llevan `Co-Authored-By: Claude`. Las salvaguardas: golden tests y validadores que la IA no puede editar, sin acceso a `.env` ni a credenciales, confirmación humana para push y recursos en AWS, y un ADR por cada decisión no trivial.
+`python tareas.py --lista` muestra todas las tareas.
 
-```powershell
-claude
-/arranque 2026-11-30 08:00
-```
-Orden usado: `/fase2` → `/fase1` → `/fase3` → `/fase4` → `/evaluar` → `/entregable` → `/publicar` → `/simulacro`.
-
-## Qué contiene
-| Pieza | Para qué sirve |
+## Estructura
+| Ruta | Contenido |
 |---|---|
-| `tareas.py` | Ejecutor de tareas multiplataforma: tests, lint, seguridad, ETL, AWS, base de datos, JRXML, PDF |
-| `CLAUDE.md` | Contexto permanente para Claude Code: reglas, hallazgos del enunciado, contrato de código |
-| `.claude/agents/` | 4 especialistas (uno por fase) + `evaluador-tecnico` independiente que solo lee |
-| `.claude/commands/` | `/arranque`, `/fase1-4`, `/fase3-powerbi` (opcional), `/evaluar`, `/estado`, `/entregable`, `/publicar`, `/simulacro` |
-| `.claude/settings.json` | Claude no puede leer `.env` ni `~/.aws`, ni editar tests o datos crudos; pide confirmación para push y AWS |
-| `tests/` | 20 golden tests (transformación, cuarentena, redirección a Tumaco, S3 con moto, pipeline) |
 | `src/etl/` | Pipeline extract → transform → reglas → load |
-| `config/pipeline.yaml` | Reglas de calidad, rangos y la redirección como feature flag |
-| `scripts/validar_jrxml/` | Compila el JRXML con JasperReports 6.21, verifica los requisitos y genera el PDF real |
-| `scripts/verificar_reporte.py` | Compara lo impreso en el reporte con valores calculados desde el CSV |
-| `scripts/aws_preparar.py`, `scripts/aws_verificar.py`, `infra/aws/` | Bucket S3 endurecido, IAM de mínimo privilegio, OIDC y verificación de la carga |
-| `.pre-commit-config.yaml`, `.github/` | gitleaks, CI con permisos mínimos, pip-audit, Dependabot, plantilla de PR |
-| `docs/` | Análisis, rúbrica, plan, guías (AWS, seguridad, validación Jasper), ADRs, `entrega/` |
+| `config/pipeline.yaml` | Reglas de calidad, rangos y la redirección Buenaventura→Tumaco como *feature flag* |
+| `tests/` | 20 pruebas automatizadas (limpieza, cuarentena, redirección, carga a S3 con `moto`, pipeline) |
+| `sql/` | DDL 3NF, carga, demo ACID, optimización, vista del reporte, hotfix y su reversión |
+| `reports/` | Plantilla JRXML "Indicadores de Costos de Operación Marítima" |
+| `scripts/` | Validador del JRXML (JasperReports 6.21), verificador del reporte, preparación y verificación de AWS |
+| `infra/aws/` | Políticas IAM de mínimo privilegio y confianza OIDC para CI |
+| `docs/` | Respuestas por fase, evidencias, ADR y guías (AWS, seguridad, validación del reporte) |
+| `entregables/` | PDF de respuestas y PDF del reporte |
+| `tareas.py` | Ejecutor de tareas multiplataforma |
+
+## Seguridad
+- Sin credenciales en el código: AWS por perfil local y `.env` (no versionado); las pruebas usan S3 simulado.
+- `pre-commit` y CI con gitleaks, pip-audit y reglas de seguridad de ruff; secret scanning con push protection, Dependabot y CodeQL en GitHub.
+- `main` protegida por ruleset: solo por Pull Request y con los checks `calidad-python`, `secretos` y `reporte-jrxml` en verde.
+- Detalle en [SECURITY.md](SECURITY.md) y [docs/seguridad.md](docs/seguridad.md).
+
+---
+Desarrollado con asistencia de IA (Claude Code); el diseño, las decisiones y la verificación son del autor.

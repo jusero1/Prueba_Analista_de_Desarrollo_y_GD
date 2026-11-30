@@ -5,7 +5,7 @@
 - **Fase:** 2
 
 ## Contexto
-El enunciado pide un "formato optimizado" en S3, y CLAUDE.md exige idempotencia: ejecutar dos veces no debe duplicar datos.
+El enunciado pide un "formato optimizado" en S3, y el pipeline debe ser idempotente: ejecutar dos veces no debe duplicar datos.
 
 ## Opciones consideradas
 1. **CSV/JSON**: legible, pero sin tipos (el dinero pierde precisión), sin compresión columnar y caro de consultar en Athena, que cobra por byte escaneado.

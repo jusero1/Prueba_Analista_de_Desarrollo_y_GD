@@ -212,7 +212,7 @@ Un trigger `AFTER UPDATE OF id_estado_actual` inserta el evento automáticamente
 
 **Recomendación:** **Python + orquestador**, con el mismo código de `src/etl` de la Fase 2, que ya tiene configuración en YAML, cuarentena, idempotencia y 20 tests. Para pocos archivos al día basta un disparador (EventBridge/cron); Prefect o Airflow se justifican cuando haya dependencias entre varios flujos. Si el volumen crece, el mismo diseño pasa a Glue sin cambiar el modelo de datos ([ADR-011](../adr/011-migracion-talend-a-python.md)).
 
-## Preguntas probables del evaluador
+## Preguntas frecuentes
 
 1. **¿Por qué guardar `id_estado_actual` en `operacion` si ya está en el historial? ¿No rompe la 3NF?**
    No crea una dependencia transitiva dentro de la tabla. Es una copia controlada para leer rápido el estado actual. La transacción (o el trigger) mantiene ambos iguales; la otra opción, una vista con "último evento", cuesta más en cada consulta del reporte.
