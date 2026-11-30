@@ -47,6 +47,20 @@ Documento consolidado (PDF, 47 páginas): [entregables/Prueba_Tecnica_Sebastian_
 | AWS real (opcional) | ver [docs/guia_aws.md](docs/guia_aws.md) | Requiere cuenta propia y `.env` con perfil y bucket |
 | Documento final | `python tareas.py entregable-pdf` | Consolida `docs/entrega/fase1..4.md` y genera [entregables/Prueba_Tecnica_Sebastian_Segura.pdf](entregables/Prueba_Tecnica_Sebastian_Segura.pdf) (Mermaid + pandoc/Eisvogel en Docker) |
 
+## Repositorio en GitHub: controles aplicados
+| Control | Estado | Por qué |
+|---|---|---|
+| Ramas publicadas | `main` (producción, por defecto), `develop` y las ramas `feature/*`, `fix/*`, `hotfix/*` y `docs/*` | Son la evidencia del flujo de la Fase 4 |
+| Tags | `v1.0.0` (producción) · `v1.0.1` (hotfix Tumaco) · `v1.0.2` (documentación y entregable) | Semver: el hotfix es PATCH |
+| Ruleset `proteccion-main` | PR obligatorio; checks `calidad-python`, `secretos` y `reporte-jrxml` obligatorios y con rama actualizada; sin force-push ni borrado | Nada llega a producción sin CI en verde |
+| Aprobaciones requeridas | 0 | Repositorio de un solo autor: GitHub no permite aprobar el PR propio. En un equipo serían 1 en `develop` y 2 en `main` (Fase 4) |
+| Historial lineal | **No** se exige | Bloquearía los *merge commits* de release y hotfix, que permiten `git revert -m 1` de una versión completa (ADR-018) |
+| Secret scanning + push protection | Activos | GitHub rechaza un push que contenga una llave |
+| Dependabot (alertas y actualizaciones de seguridad), CodeQL (Python), reporte privado de vulnerabilidades | Activos | Ver [SECURITY.md](SECURITY.md) y [docs/seguridad.md](docs/seguridad.md) |
+| Permisos del `GITHUB_TOKEN` en Actions | Solo lectura | Mínimo privilegio en el CI |
+
+`docs/enunciado.md` (material de la empresa) no se publica: está en `.gitignore` y ningún commit lo contiene.
+
 ## Cómo se trabajó (transparencia)
 La solución se construyó con asistencia de IA (Claude Code), con el autor tomando y verificando las decisiones. Por eso el repositorio versiona `CLAUDE.md` y `.claude/` (reglas, agentes por fase y un evaluador independiente que solo lee) y los commits llevan `Co-Authored-By: Claude`. Las salvaguardas: golden tests y validadores que la IA no puede editar, sin acceso a `.env` ni a credenciales, confirmación humana para push y recursos en AWS, y un ADR por cada decisión no trivial.
 
