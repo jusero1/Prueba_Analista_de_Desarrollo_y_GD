@@ -1,6 +1,6 @@
-# Guía para validar la Fase 3 (Jaspersoft) sin experiencia previa
+# Guía de validación del reporte Jaspersoft (Fase 3)
 
-El evaluador advirtió que Claude suele equivocarse con Jaspersoft. Por eso la validación **no depende de que Claude tenga razón**: hay dos verificadores automáticos escritos con independencia del reporte y una revisión manual guiada. Si los tres pasan, el reporte cumple.
+La validación **no depende de quien escribió el JRXML**: hay dos verificadores automáticos escritos con independencia del reporte y una revisión manual guiada. Si los tres pasan, el reporte cumple.
 
 ---
 
@@ -22,7 +22,7 @@ El evaluador advirtió que Claude suele equivocarse con Jaspersoft. Por eso la v
 | **`$P!{x}`** | Pega el texto literal dentro del SQL | **Prohibido aquí**: abre la puerta a inyección SQL |
 | **Input control** | El desplegable que ve el usuario en JasperReports Server. **No vive en el JRXML**: es un recurso del servidor vinculado al parámetro | Lista con EN TRANSITO y ADUANA |
 
-**Una frase para la entrevista:** *"Las variables se reinician por grupo con resetType y se imprimen en el momento correcto con evaluationTime; el filtro va con $X{IN} porque es parametrizado y admite selección múltiple."*
+**En resumen:** *"Las variables se reinician por grupo con resetType y se imprimen en el momento correcto con evaluationTime; el filtro va con $X{IN} porque es parametrizado y admite selección múltiple."*
 
 ---
 
@@ -89,7 +89,7 @@ Fíjate en esto: con estos datos cada puerto tiene **una sola** operación filtr
 - [ ] "Página X de Y" en el pie.
 - [ ] Con `--estados "ADUANA"` solo sale HOUSTON.
 
-## 6. Errores típicos de Claude con Jaspersoft y quién los atrapa
+## 6. Errores típicos al escribir un JRXML y quién los atrapa
 | Error | Síntoma | Lo detecta |
 |---|---|---|
 | Escribir formato JasperReports 7 (`<element kind=…>`) | No compila en 6.x | Capa 1 |
@@ -102,13 +102,13 @@ Fíjate en esto: con estos datos cada puerto tiene **una sola** operación filtr
 | `Double` para dinero | Redondeos raros | Capa 1 |
 | Alias SQL ≠ nombre del field | Error al llenar el reporte | Capa 2 (no genera PDF) |
 | Promedio general = promedio de promedios | Total general de peso incorrecto | Revisión con la tabla del punto 4 |
-| Decir que el JRXML crea el desplegable | Error conceptual en la entrevista | Esta guía (sección 1) |
+| Asumir que el JRXML crea el desplegable | El input control se configura en el servidor, no en el JRXML | Sección 1 de esta guía |
 | Acentos: "EN TRÁNSITO" vs "EN TRANSITO" | El filtro no devuelve nada | Capa 2 |
 
 ## 7. Opcional: verlo en Jaspersoft Studio
-No es necesario para entregar. Si sobra tiempo: instala Jaspersoft Studio Community Edition (gratuito), abre el JRXML y en *Preview* crea un *Data Adapter* JDBC a `localhost:5432/logistica`. Si instalas la versión 7, en *Preferences → Jaspersoft Studio → Compatibility* fija la versión 6.x antes de guardar, para que no convierta el archivo al formato nuevo.
+Para inspeccionarlo de forma visual: instala Jaspersoft Studio Community Edition (gratuito), abre el JRXML y en *Preview* crea un *Data Adapter* JDBC a `localhost:5432/logistica`. Usa Studio 6.x: Studio 7 convierte el archivo al formato nuevo al guardarlo y deja de compilar en JasperReports 6.21 (ADR-014).
 
-## 8. Preguntas probables y respuesta corta
+## 8. Preguntas frecuentes
 - **¿Por qué `$X{IN}` y no `$P!{}`?** `$X{IN}` genera una consulta parametrizada con lista; `$P!{}` pega texto en el SQL y permite inyección.
 - **¿Qué pasa si EstadoFiltro llega vacío?** `$X{IN}` con colección vacía o nula no filtra (devuelve todo). Por eso hay valor por defecto, control obligatorio en el servidor y lista blanca en el backend.
 - **¿resetType vs evaluationTime?** El primero define cuándo la variable vuelve a cero; el segundo, cuándo se pinta el campo.

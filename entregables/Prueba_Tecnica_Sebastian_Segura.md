@@ -1163,7 +1163,7 @@ Se propone la opción **(a)**: hotfix `v1.0.1` desde `main`, a cargo de un devel
 - El nombre de la rama es `hotfix/redireccion-tumaco`. Cualquier nombre descriptivo bajo `hotfix/` cumple la convención.
 - **La aprobación del PO y las respuestas del negocio (sección 4.5) se simularon** para poder ejecutar el hotfix de punta a punta: se asumió que el 12 % aplica al costo total, que RETRASADO se redirige y que OP-004 (refrigerada) puede ir a Tumaco. En un caso real, el merge a `main` (T+8:00 de la sección 4.4) espera esas respuestas; si alguna cambia, se ajusta la regla antes del despliegue, no después.
 - `feature/fase3` nació de `feature/fase1` y no de `develop`, a propósito: la vista del reporte depende del DDL de la Fase 1, que aún no estaba integrado. Es una rama apilada (*stacked branch*): se integró a `develop` después de `feature/fase1`, en orden. Con PR reales, el PR de la Fase 3 apuntaría a `feature/fase1` hasta que esta se fusionara.
-- Los commits llevan la línea `Co-Authored-By: Claude`: el trabajo se hizo con asistencia de IA, con las decisiones, la verificación y la responsabilidad del autor (ver README).
+- El desarrollo contó con asistencia de IA (Claude Code), señalada en los commits con `Co-Authored-By`; el diseño, las decisiones y la verificación son del autor.
 
 # Evidencias
 
@@ -1231,4 +1231,6 @@ El PDF del reporte generado desde PostgreSQL está en `entregables/reporte_costo
 | Fase 4: hotfix en BD (v1.0.1) | `python tareas.py db-sql --archivo 06_hotfix_tumaco.sql` y `python tareas.py reporte-pdf --hotfix` | `UPDATE 2` (re-ejecución `UPDATE 0`); SHANGHAI 2,352.00, `Resultado: CORRECTO` |
 | Reversión | `python tareas.py db-sql --archivo 07_revertir_hotfix_tumaco.sql` | Vuelven 2100.00 y 1650.00 exactos |
 | AWS real (opcional) | ver [docs/guia_aws.md](docs/guia_aws.md) | Requiere cuenta propia y `.env` con perfil y bucket |
-| Documento final | `python tareas.py entregable-pdf` | Consolida `docs/entrega/fase1..4.md` y genera [entregables/Prueba_Tecnica_Sebastian_Segura.pdf](entregables/Prueba_Tecnica_Sebastian_Segura.pdf) (Mermaid + pandoc/Eisvogel en Docker) |
+| Documento final | `python tareas.py entregable-pdf` | Regenera el PDF de respuestas desde `docs/entrega/` |
+
+`python tareas.py --lista` muestra todas las tareas.

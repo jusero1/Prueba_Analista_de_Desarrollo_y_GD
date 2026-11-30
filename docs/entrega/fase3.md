@@ -220,7 +220,7 @@ def pdf_costos_maritimos(estados: list[str]) -> bytes:
 | Input control en JasperReports Server | Valores disponibles y predeterminados del parámetro |
 | REST `rest_v2/reports` / `reportExecutions` | API REST `ExportToFile` + consulta de estado (asíncrona). Requiere capacidad **Premium/Fabric o Embedded** |
 
-## Preguntas probables del evaluador
+## Preguntas frecuentes
 
 1. **¿Por qué `$X{IN}` y no `$P!{}`?**
    `$X{IN}` genera `estado_actual IN (?, ?)` con parámetros enlazados y admite una lista (multiselección). `$P!{}` pega el texto tal cual en el SQL, lo que permite inyección y además falla con listas.

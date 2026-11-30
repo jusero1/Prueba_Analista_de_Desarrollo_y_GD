@@ -299,7 +299,7 @@ Tamaño de los índices sobre la misma tabla:
 
 ---
 
-## Preguntas probables del evaluador
+## Preguntas frecuentes
 
 1. **¿Por qué Parquet y no CSV?** Porque es columnar y tipado: `costo_usd` viaja como `decimal(12,2)` y no como texto o float, y Snappy comprime sin costo notable de CPU. Athena y Spectrum cobran por byte escaneado: con Parquet y particiones, una consulta de agosto lee solo las columnas y el mes que necesita.
 2. **¿Qué pasa si el pipeline se ejecuta dos veces?** Se obtiene el mismo resultado. Las llaves son deterministas (`part-0000.parquet` por partición y `lote=<hash>` en cuarentena), así que la segunda corrida sobrescribe con los mismos bytes (mismo ETag, demostrado en `etl-local`). La regla de redirección se calcula siempre desde `costo_usd_original`, así que nunca aplica un recargo doble. Y esto no exige permiso de borrado.

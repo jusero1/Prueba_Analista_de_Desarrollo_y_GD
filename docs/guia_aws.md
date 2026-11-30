@@ -2,8 +2,6 @@
 
 AWS no vende licencias: se paga por uso. Una cuenta nueva entra al **Free plan** con USD 100 en créditos (hasta 200 completando actividades), válido 6 meses o hasta agotar créditos. Esta prueba mueve kilobytes: el costo real es de centavos y lo cubren los créditos. AWS puede pedir una tarjeta para verificar la identidad.
 
-> Haz el paso 1 **primero**: la activación de una cuenta nueva a veces tarda. Mientras tanto avanza con la Fase 2 usando `moto`.
-
 ## 1. Cuenta y seguridad mínima (20 min, en la consola web)
 1. Crear la cuenta en aws.amazon.com/free → elegir **Free plan**.
 2. Usuario raíz: activar **MFA**. No usar el root para nada más.

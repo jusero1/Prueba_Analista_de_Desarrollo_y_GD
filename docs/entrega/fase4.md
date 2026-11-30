@@ -360,9 +360,9 @@ Se propone la opción **(a)**: hotfix `v1.0.1` desde `main`, a cargo de un devel
 - El nombre de la rama es `hotfix/redireccion-tumaco`. Cualquier nombre descriptivo bajo `hotfix/` cumple la convención.
 - **La aprobación del PO y las respuestas del negocio (sección 4.5) se simularon** para poder ejecutar el hotfix de punta a punta: se asumió que el 12 % aplica al costo total, que RETRASADO se redirige y que OP-004 (refrigerada) puede ir a Tumaco. En un caso real, el merge a `main` (T+8:00 de la sección 4.4) espera esas respuestas; si alguna cambia, se ajusta la regla antes del despliegue, no después.
 - `feature/fase3` nació de `feature/fase1` y no de `develop`, a propósito: la vista del reporte depende del DDL de la Fase 1, que aún no estaba integrado. Es una rama apilada (*stacked branch*): se integró a `develop` después de `feature/fase1`, en orden. Con PR reales, el PR de la Fase 3 apuntaría a `feature/fase1` hasta que esta se fusionara.
-- Los commits llevan la línea `Co-Authored-By: Claude`: el trabajo se hizo con asistencia de IA, con las decisiones, la verificación y la responsabilidad del autor (ver README).
+- El desarrollo contó con asistencia de IA (Claude Code), señalada en los commits con `Co-Authored-By`; el diseño, las decisiones y la verificación son del autor.
 
-## Preguntas probables del evaluador
+## Preguntas frecuentes
 
 1. **¿Por qué el hotfix sale de `main` y no de `develop`?**
    Porque `develop` lleva trabajo del Sprint 3 sin terminar, como el reporte de los analistas. Si saliera de `develop`, ese trabajo llegaría a producción junto con el arreglo. Desde `main` (v1.0.0) el PR contiene **solo** el arreglo, y el back-merge a `develop` evita que el siguiente release lo pierda.
