@@ -10,7 +10,7 @@
     <maven.compiler.release>11</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <!-- 6.x = formato JRXML clásico. Si el evaluador usa Jaspersoft Studio 7, cambiar a 7.0.x -->
-    <jasperreports.version>6.21.3</jasperreports.version>
+    <jasperreports.version>7.1.1</jasperreports.version>
     <exec.mainClass>validador.ValidarJrxml</exec.mainClass>
   </properties>
   <dependencies>
